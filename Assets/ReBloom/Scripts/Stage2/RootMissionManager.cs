@@ -96,6 +96,26 @@ public class RootMissionManager : MonoBehaviour
         MarkRootFound(root);
     }
 
+    /// <summary>
+    /// 시연 모드: MISSION 3(뿌리 찾기)를 건너뛴다. Host 에서 호출한다.
+    /// ear 가 세 뿌리를 모두 만진 것과 같은 경로(OnRootFound)를 타므로,
+    /// 모든 머신에서 발견 표시 → RootsFound(StumpComplete) → 활성화 미션 시작으로 이어진다.
+    /// </summary>
+    public void DemoSkipFind()
+    {
+        if (activationStarted || findNotified)
+            return;
+
+        for (int i = 0; i < activationRoots.Count; i++)
+        {
+            if (activationRoots[i] == null) continue;
+            LivingRoot root = activationRoots[i].GetComponent<LivingRoot>();
+            if (root != null)
+                OnRootFound(root);
+        }
+    }
+
+
     /// <summary>네트워크: 어떤 뿌리가 발견됐다는 알림이 모든 머신에 도착했을 때.</summary>
     public void NetRootFound(int index)
     {

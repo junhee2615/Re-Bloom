@@ -55,6 +55,19 @@ public class PlantClearSequence : MonoBehaviour
         if (plants == null || plants.Count == 0)
             return;
 
+        // 시연 모드: 아무 연꽃 하나만 클리어해도 완료 연출.
+        // 복원은 RPC 로 두 머신에 모두 반영되므로 Host/Client 가 각자 로컬에서 컷씬을 재생한다.
+        if (TutorialMissionManager_2.DemoActive)
+        {
+            foreach (var p in plants)
+                if (p != null && p.IsCleared)
+                {
+                    PlaySequence();
+                    return;
+                }
+            return;
+        }
+
         foreach (var p in plants)
             if (p == null || !p.IsCleared)
                 return;

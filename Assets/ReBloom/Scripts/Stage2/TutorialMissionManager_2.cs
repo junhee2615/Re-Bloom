@@ -26,8 +26,28 @@ public class TutorialMissionManager_2 : NetworkBehaviour
     [Tooltip("씬 진입 후 MISSION 1 안내를 띄우기까지 대기(초). 그 전까지는 None 상태.")]
     [SerializeField] private float initialDelay = 5f;
 
+    [Header("시연 모드")]
+    [Tooltip("체크하면 Host 가 Stage2 진입 시 바로 시연 모드로 시작한다(에디터 테스트용). Lobby 에서 F9 로 켜도 같다.")]
+    [SerializeField] private bool forceDemoMode;
+
     [Networked]
     public TutorialStep_2 CurrentTutorial { get; set; }
+
+    /// <summary>시연 모드 여부. Host 가 정하고 클라이언트에 복제된다.</summary>
+    [Networked]
+    public NetworkBool IsDemo { get; set; }
+
+    public static TutorialMissionManager_2 Instance { get; private set; }
+
+    // 전환음용: 마지막으로 본 IsDemo 값
+    private bool demoObserved;
+    private bool lastIsDemo;
+
+    /// <summary>
+    /// 시연 모드가 켜져 있는지. WaterMissionManager / PlantClearSequence 가 판정 조건을 바꿀 때 본다.
+    /// 모든 머신에서 같은 값이다.
+    /// </summary>
+    public static bool DemoActive => Instance != null && Instance.IsReady && Instance.IsDemo;
 
     private TutorialStep_2 lastTutorial = TutorialStep_2.None;
 
@@ -41,11 +61,21 @@ public class TutorialMissionManager_2 : NetworkBehaviour
 
     public override void Spawned()
     {
+        Instance = this;
+
         if (HasStateAuthority)
         {
             CurrentTutorial = TutorialStep_2.None;
+            IsDemo = forceDemoMode || DemoMode.Requested;
+            DemoMode.Requested = IsDemo;   // Stage3 까지 이어지도록
+            if (IsDemo) Debug.Log("[DemoMode] Stage2 시연 모드로 시작");
             StartCoroutine(BeginInitialAfterDelay());
         }
+    }
+
+    public override void Despawned(NetworkRunner runner, bool hasState)
+    {
+        if (Instance == this) Instance = null;
     }
 
     // 씬 진입 직후에는 아무 미션도 안내하지 않다가, initialDelay 뒤 MISSION 1을 띄운다.
@@ -68,6 +98,19 @@ public class TutorialMissionManager_2 : NetworkBehaviour
         if (!IsReady)
             return;
 
+        // 비상용: Host 가 Stage2 에서도 F9 로 시연 모드를 켜고 끌 수 있다.
+        if (HasStateAuthority && DemoMode.TogglePressed())
+        {
+            IsDemo = !IsDemo;
+            DemoMode.Requested = IsDemo;   // Stage3 까지 이어지도록
+            Debug.Log($"[DemoMode] Stage2 에서 시연 모드 {(IsDemo ? "ON" : "OFF")}");
+        }
+
+        // 전환 확인음: 값이 바뀌면 Host/Client 모두에서 재생한다(클라이언트까지 전환됐는지 확인용).
+        // 씬 진입 시점의 초깃값은 전환이 아니므로 울리지 않는다.
+        if (!demoObserved) { demoObserved = true; lastIsDemo = IsDemo; }
+        else if (IsDemo != lastIsDemo) { lastIsDemo = IsDemo; DemoMode.PlayToggleSound(); }
+
         if (CurrentTutorial != lastTutorial)
         {
             lastTutorial = CurrentTutorial;
@@ -86,9 +129,35 @@ public class TutorialMissionManager_2 : NetworkBehaviour
     }
 
     // MISSION 2(수생식물 되살리기) 완료 → MISSION 3 안내
+    // MISSION 2(수생식물 되살리기) 완료 → MISSION 3 안내
+    // 시연 모드: MISSION 3(뿌리 찾기)를 건너뛴다. PlantComplete 를 띄우지 않고,
+    // 하늘 컷씬이 끝나면 세 뿌리를 모두 찾은 것으로 처리 → RootsFound → StumpComplete.
     public void ShowPlantComplete()
     {
+        if (DemoActive)
+        {
+            if (IsReady && HasStateAuthority)
+                StartCoroutine(DemoSkipRootFind());
+            return;
+        }
+
         SetStep(TutorialStep_2.PlantComplete);
+    }
+
+    // Host 만 실행. RootMissionManager 가 발견 알림을 RPC 로 모든 머신에 퍼뜨린다.
+    private IEnumerator DemoSkipRootFind()
+    {
+        yield return null;
+
+        Stage2SkyCutscene sky = FindFirstObjectByType<Stage2SkyCutscene>();
+        while (sky != null && sky.IsPlaying)
+            yield return null;
+
+        RootMissionManager roots = FindFirstObjectByType<RootMissionManager>();
+        if (roots != null)
+            roots.DemoSkipFind();
+        else
+            Debug.LogWarning("[DemoMode] RootMissionManager 를 찾지 못해 뿌리 찾기를 건너뛸 수 없습니다.");
     }
 
     // MISSION 3(살아있는 뿌리 찾기) 완료 → MISSION 4 안내
