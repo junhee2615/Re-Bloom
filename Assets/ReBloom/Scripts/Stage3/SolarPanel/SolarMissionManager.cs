@@ -79,6 +79,22 @@ namespace ReBloom.Solar
         {
             if (!HasStateAuthority || IsClear) return;
 
+            // 시연 모드: requiredPanels 중 하나만 고쳐져도 클리어.
+            if (TutorialMissionManager_3.DemoActive)
+            {
+                for (int i = 0; i < requiredPanels.Length; i++)
+                {
+                    SolarReflector panel = requiredPanels[i];
+                    if (panel != null && !panel.broken)
+                    {
+                        Log($"FixedUpdateNetwork: [Demo] 패널 하나 수리 완료 → IsClear=true");
+                        IsClear = true;
+                        return;
+                    }
+                }
+                return;
+            }
+
             for (int i = 0; i < requiredPanels.Length; i++)
             {
                 SolarReflector panel = requiredPanels[i];

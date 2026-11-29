@@ -108,6 +108,11 @@ public class WaterMissionManager : MonoBehaviour
 
     private bool AllCleared()
     {
+        // 시연 모드: 아무 돌 하나만 수로 존 밖으로 치워도 클리어.
+        // Cleared 는 [Networked] 라 Host/Client 가 같은 순간 각자 로컬에서 컷씬을 재생한다.
+        if (TutorialMissionManager_2.DemoActive)
+            return AnyStoneCleared();
+
         foreach (WaterMissionObstacle o in obstacles)
             if (o != null && !o.IsCleared) return false;
 
@@ -115,6 +120,14 @@ public class WaterMissionManager : MonoBehaviour
             if (s != null) return false;
 
         return true;
+    }
+
+    private bool AnyStoneCleared()
+    {
+        foreach (WaterMissionObstacle o in obstacles)
+            if (o is StoneObstacle && o.IsCleared) return true;
+
+        return false;
     }
 
     [ContextMenu("Play Sequence")]

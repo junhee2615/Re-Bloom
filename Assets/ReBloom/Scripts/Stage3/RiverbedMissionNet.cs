@@ -219,7 +219,9 @@ namespace ReBloom.Water
             float baseline = r != null ? r.wetBaselineOnSuccess : 0.2f;
             Broadcast_Success(successCount, baseline);
 
-            if (successCount >= controller.rounds.Count)
+            // 시연 모드: 물결 하나만 맞춰도 클리어.
+            int required = TutorialMissionManager_3.DemoActive ? 1 : controller.rounds.Count;
+            if (successCount >= required)
             {
                 missionComplete = true;
                 Broadcast_Complete();

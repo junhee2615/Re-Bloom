@@ -2314,7 +2314,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::LobbyManager
   mentalButton: {fileID: 809278393}
   earButton: {fileID: 1710551429}
-  nextSceneName: Stage3
+  nextSceneName: Stage2
   startDelaySeconds: 4
   sceneFadeDuration: 1
   takenColor: {r: 0.55, g: 0.55, b: 0.55, a: 1}
@@ -9950,6 +9950,50 @@ Transform:
   m_Children: []
   m_Father: {fileID: 702330293}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!1 &1311191183
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 1311191185}
+  - component: {fileID: 1311191184}
+  m_Layer: 0
+  m_Name: DemoMode
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!114 &1311191184
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1311191183}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 77aa9a201f46f31469df87e8daa4254c, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::DemoModeLobbyToggle
+--- !u!4 &1311191185
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1311191183}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: -8.03129, y: 10.40108, z: 93.68717}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &1317647219
 GameObject:
   m_ObjectHideFlags: 0
@@ -15237,3 +15281,4 @@ SceneRoots:
   - {fileID: 1492558373}
   - {fileID: 7600468495540788615}
   - {fileID: 870000000000000002}
+  - {fileID: 1311191185}

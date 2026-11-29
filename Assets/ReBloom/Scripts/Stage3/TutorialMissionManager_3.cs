@@ -33,8 +33,25 @@ public class TutorialMissionManager_3 : NetworkBehaviour
     [SerializeField] private WaterValveRotate waterValve;
     [SerializeField] private PlantCoreSeedButton plantSeedButton;
 
+    [Header("시연 모드")]
+    [Tooltip("체크하면 Host 가 Stage3 진입 시 바로 시연 모드로 시작한다(에디터 테스트용). Lobby/Stage2 에서 켜 두면 자동으로 이어진다.")]
+    [SerializeField] private bool forceDemoMode;
+
     [Networked]
     public TutorialStep_3 CurrentTutorial { get; set; }
+
+    /// <summary>시연 모드 여부. Host 가 정하고 클라이언트에 복제된다.</summary>
+    [Networked]
+    public NetworkBool IsDemo { get; set; }
+
+    public static TutorialMissionManager_3 Instance { get; private set; }
+
+    // 전환음용: 마지막으로 본 IsDemo 값
+    private bool demoObserved;
+    private bool lastIsDemo;
+
+    /// <summary>시연 모드가 켜져 있는지. SolarMissionManager / RiverbedMissionNet 이 판정 조건을 바꿀 때 본다.</summary>
+    public static bool DemoActive => Instance != null && Instance.IsReady && Instance.IsDemo;
 
     private TutorialStep_3 lastTutorial = TutorialStep_3.None;
 
@@ -54,11 +71,20 @@ public class TutorialMissionManager_3 : NetworkBehaviour
 
     public override void Spawned()
     {
+        Instance = this;
+
         if (HasStateAuthority)
         {
             CurrentTutorial = TutorialStep_3.None;
+            IsDemo = forceDemoMode || DemoMode.Requested;
+            if (IsDemo) Debug.Log("[DemoMode] Stage3 시연 모드로 시작");
             StartCoroutine(BeginInitialAfterDelay());
         }
+    }
+
+    public override void Despawned(NetworkRunner runner, bool hasState)
+    {
+        if (Instance == this) Instance = null;
     }
 
     // 씬 진입 직후에는 아무 미션도 안내하지 않다가, initialDelay 뒤 MISSION 1 을 띄운다.
@@ -103,6 +129,19 @@ public class TutorialMissionManager_3 : NetworkBehaviour
     {
         if (!IsReady)
             return;
+
+        // 비상용: Host 가 Stage3 에서도 F9 로 시연 모드를 켜고 끌 수 있다.
+        if (HasStateAuthority && DemoMode.TogglePressed())
+        {
+            IsDemo = !IsDemo;
+            DemoMode.Requested = IsDemo;
+            Debug.Log($"[DemoMode] Stage3 에서 시연 모드 {(IsDemo ? "ON" : "OFF")}");
+        }
+
+        // 전환 확인음: 값이 바뀌면 Host/Client 모두에서 재생한다(클라이언트까지 전환됐는지 확인용).
+        // 씬 진입 시점의 초깃값은 전환이 아니므로 울리지 않는다.
+        if (!demoObserved) { demoObserved = true; lastIsDemo = IsDemo; }
+        else if (IsDemo != lastIsDemo) { lastIsDemo = IsDemo; DemoMode.PlayToggleSound(); }
 
         if (CurrentTutorial != lastTutorial)
         {
