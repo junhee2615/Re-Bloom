@@ -52,6 +52,8 @@ namespace ReBloom.Electricity
         void OnCleared()
         {
             if (played) return;
+            // 온실 복구 컷씬이 활성화돼 있으면 물 차오름 타이밍을 컷씬이 직접 제어한다.
+            if (GreenhouseClearCutscene.ControlsAnimations) return;
             played = true;
 
             if (risingWaters != null)

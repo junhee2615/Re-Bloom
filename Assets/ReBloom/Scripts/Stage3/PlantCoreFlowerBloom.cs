@@ -80,6 +80,8 @@ public class PlantCoreFlowerBloom : MonoBehaviour
     private void OnCleared()
     {
         if (played) return;
+        // 온실 복구 컷씬이 활성화돼 있으면 꽃 개화 타이밍을 컷씬이 직접 제어한다.
+        if (GreenhouseClearCutscene.ControlsAnimations) return;
 
         played = true;
         StartCoroutine(Bloom());
@@ -185,6 +187,17 @@ public class PlantCoreFlowerBloom : MonoBehaviour
 
     /// <summary>꽃 개화에 걸리는 총 시간. 컷씬이 대기 시간 계산에 사용한다.</summary>
     public float GrowDuration => growDuration;
+
+    /// <summary>
+    /// 실제 미션 클리어 시 컷씬이 타이밍을 제어할 때 호출한다.
+    /// played 상태를 존중하므로 이미 개화 완료면 무시된다.
+    /// </summary>
+    public void PlayActual()
+    {
+        if (played) return;
+        played = true;
+        StartCoroutine(Bloom());
+    }
 
     /// <summary>
     /// 미리보기용 — 새싹 상태로 초기화 후 꽃 개화 애니메이션을 재생한다.

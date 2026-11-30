@@ -80,14 +80,14 @@ public class GreenhouseClearCutscene : MonoBehaviour
     [Tooltip("WaterFlowerShot: 물 상승과 동시에 Shot 로컬 X축으로 슬라이드하는 거리(미터). 음수면 반대 방향.")]
     [SerializeField] private float waterSlideDistance = 1f;
 
-    [Header("복구 애니메이션 (미리보기)")]
+    [Header("복구 애니메이션")]
     [Tooltip("물 상승 컴포넌트. WaterFlowerShot FadeIn 완료 시 자동 재생.")]
     [SerializeField] private RisingWater risingWater;
-    [Tooltip("꽃 개화 컴포넌트. WaterFlowerShot FadeIn 완료 시 자동 재생.")]
+    [Tooltip("꽃 개화 컴포넌트. FlowerShot FadeIn 완료 시 자동 재생.")]
     [SerializeField] private PlantCoreFlowerBloom flowerBloom;
-    [Tooltip("나무 성장 컴포넌트. TreeShot FadeIn 완료 시 자동 재생 (Grown 이벤트 차단).")]
+    [Tooltip("나무 성장 컴포넌트. TreeShot FadeIn 완료 시 자동 재생. 미리보기는 Grown 이벤트 차단, 실제 플레이는 Grown 발생.")]
     [SerializeField] private PlantCoreTreeGrow treeGrow;
-    [Tooltip("미리보기에서 복구 애니메이션을 재생한다. 끄면 카메라 이동만 확인할 수 있다.")]
+    [Tooltip("미리보기에서도 복구 애니메이션을 재생한다. 끄면 카메라 이동만 확인할 수 있다.")]
     [SerializeField] private bool playAnimationsInPreview = true;
 
     [Header("연출 중 화면 정리")]
@@ -114,6 +114,13 @@ public class GreenhouseClearCutscene : MonoBehaviour
 
     /// <summary>엔딩이 이어받는다 — 마지막 페이드 인을 생략하고 검은 화면으로 끝낸다(VR ScreenFade가 있을 때만).</summary>
     public bool HoldBlackAtEnd { get; set; }
+
+    /// <summary>
+    /// 컷씬이 물/꽃/나무 애니메이션 타이밍을 직접 제어 중이다.
+    /// <see cref="ElectricityClearTrigger"/>, <see cref="PlantCoreFlowerBloom"/>, <see cref="PlantCoreTreeGrow"/>가
+    /// 이 플래그를 확인해 <see cref="ElectricityCoreMission.Cleared"/> 시점의 자동 재생을 억제한다.
+    /// </summary>
+    public static bool ControlsAnimations { get; private set; }
 
     private bool clearPlayed;
     private bool pendingPlay;
@@ -142,6 +149,13 @@ public class GreenhouseClearCutscene : MonoBehaviour
     private CanvasGroup previewFade;
 
     // ── 초기화 ───────────────────────────────────────────────
+
+    private void Awake()
+    {
+        // playOnElectricityClear=true면 Cleared 이벤트 시 자동 재생 경로(ElectricityClearTrigger,
+        // PlantCoreFlowerBloom, PlantCoreTreeGrow)를 억제하고 컷씬이 타이밍을 직접 제어한다.
+        ControlsAnimations = playOnElectricityClear;
+    }
 
     private IEnumerator Start()
     {
@@ -304,9 +318,11 @@ public class GreenhouseClearCutscene : MonoBehaviour
         yield return FadeInRoutine(transitionFadeDuration);
 
         // 물 상승 애니메이션 재생 후 완료 대기 (꽃 개화는 FlowerShot에서)
-        if (preview && playAnimationsInPreview)
+        // 미리보기: playAnimationsInPreview=true일 때만 재생. 실제 클리어 플레이: 항상 재생.
+        bool shouldPlayAnimations = preview ? playAnimationsInPreview : true;
+        if (shouldPlayAnimations)
         {
-            ResetAnimationsForPreview();
+            if (preview) ResetAnimationsForPreview();
             PlayWaterAnimation();
 
             float waterWait = CalculateWaterAnimDuration();
@@ -337,9 +353,13 @@ public class GreenhouseClearCutscene : MonoBehaviour
             yield return FadeInRoutine(transitionFadeDuration);
 
             // 꽃 개화 시작 (non-blocking) + 동시에 뒤로 후퇴
-            if (preview && playAnimationsInPreview && flowerBloom != null)
+            // 미리보기: PlayPreview (Grown 없음, 종료 후 복원). 실제: PlayActual (Grown 발생, 최종 상태 유지).
+            if (shouldPlayAnimations && flowerBloom != null)
             {
-                flowerBloom.PlayPreview();
+                if (preview)
+                    flowerBloom.PlayPreview();
+                else
+                    flowerBloom.PlayActual();
 
                 float bloomDuration = flowerBloom.GrowDuration;
                 if (bloomDuration > 0f)
@@ -370,8 +390,14 @@ public class GreenhouseClearCutscene : MonoBehaviour
         yield return FadeInRoutine(transitionFadeDuration);
 
         // FadeIn 직후 나무 성장과 풀백을 동시에 시작 (정적 hold 없음)
-        if (preview && playAnimationsInPreview && treeGrow != null)
-            treeGrow.PlayPreview();
+        // 미리보기: GrowPreview (Grown 없음). 실제: Grow (Grown 발생 → Stage3EndingCutscene이 감지).
+        if (shouldPlayAnimations && treeGrow != null)
+        {
+            if (preview)
+                treeGrow.PlayPreview();
+            else
+                treeGrow.PlayActual();
+        }
 
         float pullbackDuration = treeHoldDuration + moveToFinalDuration;
         if (finalShot != null)
@@ -758,6 +784,7 @@ public class GreenhouseClearCutscene : MonoBehaviour
     {
         if (previewCamera != null)
             Destroy(previewCamera.gameObject);
+        if (ControlsAnimations) ControlsAnimations = false;
     }
 
     // ── Gizmos ───────────────────────────────────────────────
@@ -791,5 +818,5 @@ public class GreenhouseClearCutscene : MonoBehaviour
 #endif
 
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
-    private static void ResetStatics() { }
+    private static void ResetStatics() { ControlsAnimations = false; }
 }

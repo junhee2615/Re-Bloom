@@ -111,6 +111,8 @@ public class PlantCoreTreeGrow : MonoBehaviour
     private void OnCleared()
     {
         if (played) return;
+        // 온실 복구 컷씬이 활성화돼 있으면 나무 성장 타이밍을 컷씬이 직접 제어한다.
+        if (GreenhouseClearCutscene.ControlsAnimations) return;
 
         played = true;
         StartCoroutine(Grow());
@@ -245,6 +247,18 @@ public class PlantCoreTreeGrow : MonoBehaviour
 
     /// <summary>나무 성장에 걸리는 시간. 컷씬이 풀백 타이밍 계산에 사용한다.</summary>
     public float GrowDuration => growDuration;
+
+    /// <summary>
+    /// 실제 미션 클리어 시 컷씬이 타이밍을 제어할 때 호출한다.
+    /// <see cref="Grown"/> 이벤트가 발생하므로 <see cref="Stage3EndingCutscene"/>이 감지할 수 있다.
+    /// played 상태를 존중하므로 이미 성장 완료면 무시된다.
+    /// </summary>
+    public void PlayActual()
+    {
+        if (played) return;
+        played = true;
+        StartCoroutine(Grow());
+    }
 
     /// <summary>
     /// 미리보기용 — 잎 없는 상태로 초기화 후 나무 성장 애니메이션을 재생한다.
