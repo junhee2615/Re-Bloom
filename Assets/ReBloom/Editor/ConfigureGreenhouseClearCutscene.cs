@@ -1,4 +1,5 @@
 #if UNITY_EDITOR
+using ReBloom.Water;
 using UnityEditor;
 using UnityEditor.SceneManagement;
 using UnityEngine;
@@ -18,6 +19,7 @@ public static class ConfigureGreenhouseClearCutscene
 
     private const string ElectricityShotName = "GreenhouseElectricityShot";
     private const string WaterFlowerShotName  = "GreenhouseWaterFlowerShot";
+    private const string FlowerShotName       = "GreenhouseFlowerShot";
     private const string TreeShotName         = "GreenhouseTreeShot";
     private const string FinalShotName        = "GreenhouseFinalShot";
 
@@ -26,8 +28,10 @@ public static class ConfigureGreenhouseClearCutscene
     // ElectricityCore 회전 ~Y120° → 정면 방향 (sin120°, 0, cos120°) ≈ (0.866, 0, -0.5)
     private static readonly Vector3 ElectricityCoreForward = new Vector3(0.866f, 0f, -0.5f);
 
-    private static readonly Vector3 WaterCorePos   = new Vector3(19.2f, 40f, 110.11f);
-    private static readonly Vector3 EndingCorePos  = new Vector3(1.51f, 39.99f, 121.39f);
+    private static readonly Vector3 WaterCorePos    = new Vector3(19.2f, 40f, 110.11f);
+    private static readonly Vector3 EndingCorePos   = new Vector3(1.51f, 39.99f, 121.39f);
+    // SeedToFlower: PlantCoreFlowerBloom 대상 오브젝트 월드 좌표 (분석값)
+    private static readonly Vector3 SeedToFlowerPos = new Vector3(2.3f, 41.0f, 139.9f);
 
     private const float EyeHeight = 1.6f;
 
@@ -66,12 +70,21 @@ public static class ConfigureGreenhouseClearCutscene
             electricityPos,
             new Vector3(ElectricityCorePos.x, electricityPos.y, ElectricityCorePos.z));
 
-        // WaterFlowerShot: 중앙 남쪽에서 물 코어(우측)와 꽃 개화 영역을 함께 바라봄
+        // WaterFlowerShot: 중앙 남쪽에서 물 코어를 바라봄 (물 상승 전용)
         Vector3 waterFlowerPos = new Vector3(8f, ElectricityCorePos.y + EyeHeight, 106f);
         // 물 코어 방향으로 시선 고정
         Quaternion waterFlowerRot = FlatLookAt(
             waterFlowerPos,
             new Vector3(WaterCorePos.x, waterFlowerPos.y, WaterCorePos.z));
+
+        // FlowerShot: SeedToFlower 남쪽에서 꽃 개화를 정면으로 바라봄
+        Vector3 flowerShotPos = new Vector3(
+            SeedToFlowerPos.x,
+            SeedToFlowerPos.y + 1.5f,
+            SeedToFlowerPos.z - 4f);
+        Quaternion flowerShotRot = FlatLookAt(
+            flowerShotPos,
+            new Vector3(SeedToFlowerPos.x, flowerShotPos.y, SeedToFlowerPos.z));
 
         // TreeShot: EndingCore 나무를 남서쪽에서 바라봄
         Vector3 treeShotPos = new Vector3(-2f, EndingCorePos.y + EyeHeight, 116f);
@@ -87,13 +100,15 @@ public static class ConfigureGreenhouseClearCutscene
             new Vector3(EndingCorePos.x, finalShotPos.y - 2f, EndingCorePos.z));
 
         // ── Shot Transform 생성/보존 ─────────────────────────
-        bool createdE = FindOrCreateChild(managerGO.transform, ElectricityShotName,
+        bool createdE  = FindOrCreateChild(managerGO.transform, ElectricityShotName,
             electricityPos, electricityRot, out Transform electricityShotT);
-        bool createdW = FindOrCreateChild(managerGO.transform, WaterFlowerShotName,
+        bool createdW  = FindOrCreateChild(managerGO.transform, WaterFlowerShotName,
             waterFlowerPos, waterFlowerRot, out Transform waterFlowerShotT);
-        bool createdT = FindOrCreateChild(managerGO.transform, TreeShotName,
+        bool createdFl = FindOrCreateChild(managerGO.transform, FlowerShotName,
+            flowerShotPos, flowerShotRot, out Transform flowerShotT);
+        bool createdT  = FindOrCreateChild(managerGO.transform, TreeShotName,
             treeShotPos, treeShotRot, out Transform treeShotT);
-        bool createdF = FindOrCreateChild(managerGO.transform, FinalShotName,
+        bool createdF  = FindOrCreateChild(managerGO.transform, FinalShotName,
             finalShotPos, finalShotRot, out Transform finalShotT);
 
         // ── 컴포넌트 프로퍼티 설정 ────────────────────────────
@@ -101,6 +116,7 @@ public static class ConfigureGreenhouseClearCutscene
 
         SetObjectField(so, "electricityShot", electricityShotT);
         SetObjectField(so, "waterFlowerShot", waterFlowerShotT);
+        SetObjectField(so, "flowerShot",      flowerShotT);
         SetObjectField(so, "treeShot",        treeShotT);
         SetObjectField(so, "finalShot",       finalShotT);
 
@@ -119,6 +135,11 @@ public static class ConfigureGreenhouseClearCutscene
         SetBoolField(so, "hideRemoteAvatars",   true);
         SetBoolField(so, "lockLocomotion",      true);
         SetBoolField(so, "hideTutorialCanvas",  true);
+
+        // 복구 애니메이션 자동 연결 (씬에 고유하게 하나만 있을 때)
+        AutoConnectUniqueComponent<RisingWater>(so, "risingWater");
+        AutoConnectUniqueComponent<PlantCoreFlowerBloom>(so, "flowerBloom");
+        AutoConnectUniqueComponent<PlantCoreTreeGrow>(so, "treeGrow");
 
         so.ApplyModifiedProperties();
         EditorUtility.SetDirty(manager);
@@ -139,6 +160,8 @@ public static class ConfigureGreenhouseClearCutscene
             $"{(createdE ? "(신규)" : "(기존 위치 보존)")}\n" +
             $"  WaterFlowerShot: {waterFlowerPos:F2} " +
             $"{(createdW ? "(신규)" : "(기존 위치 보존)")}\n" +
+            $"  FlowerShot:      {flowerShotPos:F2} " +
+            $"{(createdFl ? "(신규)" : "(기존 위치 보존)")}\n" +
             $"  TreeShot:        {treeShotPos:F2} " +
             $"{(createdT ? "(신규)" : "(기존 위치 보존)")}\n" +
             $"  FinalShot:       {finalShotPos:F2} " +
@@ -146,6 +169,7 @@ public static class ConfigureGreenhouseClearCutscene
             $"  ══════════ 타이밍 ══════════\n" +
             $"  ElectricityHold: 2s\n" +
             $"  WaterFlower 이동/Hold: 3s / 2s\n" +
+            $"  FlowerShot 개화/Hold: ~4s / 1.5s\n" +
             $"  Tree 이동/Hold: 3s / 2s\n" +
             $"  Final 이동(풀백)/Hold: 5s / 2s\n" +
             $"  전체 컷씬: ~{totalDuration:F1}s (Fade 포함)\n" +
@@ -222,6 +246,29 @@ public static class ConfigureGreenhouseClearCutscene
     {
         SerializedProperty p = so.FindProperty(prop);
         if (p != null) p.objectReferenceValue = value;
+    }
+
+    // 씬에 고유하게 하나뿐인 컴포넌트를 찾아 연결한다. 이미 연결돼 있으면 건드리지 않는다.
+    private static void AutoConnectUniqueComponent<T>(SerializedObject so, string propName)
+        where T : Component
+    {
+        SerializedProperty p = so.FindProperty(propName);
+        if (p == null || p.objectReferenceValue != null) return;
+
+        T[] all = Object.FindObjectsByType<T>(FindObjectsInactive.Include, FindObjectsSortMode.None);
+        if (all.Length == 1)
+        {
+            p.objectReferenceValue = all[0];
+            Debug.Log($"[GreenhouseSetup] {propName} 자동 연결 → {all[0].name}");
+        }
+        else if (all.Length == 0)
+        {
+            Debug.LogWarning($"[GreenhouseSetup] {propName}: {typeof(T).Name}을 찾지 못했습니다. Inspector에서 직접 연결하세요.");
+        }
+        else
+        {
+            Debug.LogWarning($"[GreenhouseSetup] {propName}: {typeof(T).Name}이 {all.Length}개입니다. Inspector에서 직접 연결하세요.");
+        }
     }
 
     private static void SetFloatField(SerializedObject so, string prop, float value)

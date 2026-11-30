@@ -181,6 +181,38 @@ public class PlantCoreFlowerBloom : MonoBehaviour
         return false;
     }
 
+    // ── 컷씬 미리보기 API ─────────────────────────────────────
+
+    /// <summary>꽃 개화에 걸리는 총 시간. 컷씬이 대기 시간 계산에 사용한다.</summary>
+    public float GrowDuration => growDuration;
+
+    /// <summary>
+    /// 미리보기용 — 새싹 상태로 초기화 후 꽃 개화 애니메이션을 재생한다.
+    /// <see cref="ElectricityCoreMission.Cleared"/>를 발생시키지 않는다.
+    /// </summary>
+    public void PlayPreview()
+    {
+        StopAllCoroutines();
+        played = false;
+
+        if (flowers != null) { SetScales(flowers, flowerBaseScales, startScale); flowers.SetActive(false); }
+        if (sprouts != null) { SetScales(sprouts, sproutBaseScales, 1f);           sprouts.SetActive(true); }
+
+        OnCleared(); // played=false 상태이므로 Bloom 코루틴을 시작한다.
+    }
+
+    /// <summary>
+    /// 미리보기 종료 후 초기 상태(새싹 보임, 꽃 숨김)로 복원한다.
+    /// </summary>
+    public void ResetForPreview()
+    {
+        StopAllCoroutines();
+        played = false;
+
+        if (flowers != null) { SetScales(flowers, flowerBaseScales, startScale); flowers.SetActive(false); }
+        if (sprouts != null) { SetScales(sprouts, sproutBaseScales, 1f);           sprouts.SetActive(true); }
+    }
+
     // 배치된 크기를 기억해 둔다. 자식마다 크기가 달라도(연꽃 0.5 등) 비율이 유지된다.
     private static Vector3[] CaptureBaseScales(GameObject root)
     {

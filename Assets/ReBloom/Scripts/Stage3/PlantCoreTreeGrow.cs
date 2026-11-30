@@ -241,6 +241,64 @@ public class PlantCoreTreeGrow : MonoBehaviour
         return false;
     }
 
+    // ── 컷씬 미리보기 API ─────────────────────────────────────
+
+    /// <summary>나무 성장에 걸리는 시간. 컷씬이 풀백 타이밍 계산에 사용한다.</summary>
+    public float GrowDuration => growDuration;
+
+    /// <summary>
+    /// 미리보기용 — 잎 없는 상태로 초기화 후 나무 성장 애니메이션을 재생한다.
+    /// <see cref="Grown"/> 이벤트를 발생시키지 않으므로 엔딩 컷씬이 트리거되지 않는다.
+    /// </summary>
+    public void PlayPreview()
+    {
+        StopAllCoroutines();
+        played = false;
+
+        if (leaves != null) { SetScale(startScale); leaves.SetActive(false); }
+
+        StartCoroutine(GrowPreview());
+    }
+
+    /// <summary>
+    /// 미리보기 종료 후 초기 상태(잎 없음)로 복원한다.
+    /// </summary>
+    public void ResetForPreview()
+    {
+        StopAllCoroutines();
+        played = false;
+
+        if (leaves != null) { SetScale(startScale); leaves.SetActive(false); }
+    }
+
+    // startDelay 없이 성장만 진행 — 컷씬이 타이밍을 제어한다.
+    // Grown?.Invoke() 를 호출하지 않으므로 엔딩 컷씬이 트리거되지 않는다.
+    private IEnumerator GrowPreview()
+    {
+        if (growAudio != null) growAudio.Play();
+
+        if (leaves != null)
+        {
+            SetScale(startScale);
+            leaves.SetActive(true);
+        }
+
+        SpawnLeafBursts();
+
+        float elapsed = 0f;
+        while (elapsed < growDuration)
+        {
+            elapsed += Time.deltaTime;
+            float k = EaseOutBack(Mathf.Clamp01(elapsed / growDuration));
+            SetScale(Mathf.LerpUnclamped(startScale, targetScale, k));
+            yield return null;
+        }
+
+        SetScale(targetScale);
+        if (leaves != null) leaves.SetActive(true);
+        // ← Grown?.Invoke() 없음 — 엔딩 억제
+    }
+
     // 피벗이 아니라 growPivot을 중심으로 키운다 — 그 점은 제자리에 있고 나머지가 그 점에서 퍼져 나간다.
     // 배율 1이면 배치된 위치·크기 그대로다.
     private void SetScale(float multiplier)
