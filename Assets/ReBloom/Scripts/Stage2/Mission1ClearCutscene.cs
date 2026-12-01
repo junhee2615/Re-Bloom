@@ -593,6 +593,19 @@ public class Mission1ClearCutscene : MonoBehaviour
         }
     }
 
+    /// <summary>
+    /// 컷씬을 재생하지 않고 컷씬이 끝난 뒤의 물 상태(깨끗한 물 + 차오른 수면)로 즉시 맞춘다. 시연 모드용.
+    /// </summary>
+    public void ApplyFinalStateInstant()
+    {
+        foreach (WaterPurify waterPurifier in GetWaterPurifiers())
+        {
+            if (waterPurifier != null)
+                waterPurifier.SnapToPurified();
+        }
+    }
+
+
 
     private void StartWaterRiseAndRaiseVolume()
     {

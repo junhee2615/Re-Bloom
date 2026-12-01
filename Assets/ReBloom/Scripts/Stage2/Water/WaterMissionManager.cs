@@ -34,6 +34,8 @@ public class WaterMissionManager : MonoBehaviour
     public static event System.Action MissionCleared;
 
     private bool completed;
+
+    // 시연 모드: DemoAutoClear 참고 (MISSION 1 을 건너뛰고 물이 차 있는 상태로 시작)
     
     [Header("물 차오르기")]
     [SerializeField] private Transform cleanWater;
@@ -56,6 +58,67 @@ public class WaterMissionManager : MonoBehaviour
         if (soilRoot != null)
             soilLumps.AddRange(soilRoot.GetComponentsInChildren<SoilLump>(true));
     }
+
+    private void Start()
+    {
+        StartCoroutine(DemoAutoClear());
+    }
+
+    // 시연 모드: 씬에 들어오면 장애물을 치우지 않아도 각 기기에서 바로 클리어 연출을 재생한다.
+    // 컷씬이 끝나면 MissionCleared → TutorialMissionManager_2 가 WaterComplete 로 넘긴다.
+    // 시연 모드가 아니면 기다리기만 한다(도중에 F9 로 켜면 그때 재생).
+    // 시연 모드: MISSION 1 을 하지 않는다. 컷씬 없이 컷씬이 끝난 뒤의 상태(물이 차 있는 상태)로 바로 시작한다.
+    // 시연 모드 값은 네트워크로 받으므로 TutorialMissionManager_2 가 스폰될 때까지 기다린다.
+    // 시연 모드가 아니면 기다리기만 한다(도중에 F9 로 켜면 그때 적용).
+    private IEnumerator DemoAutoClear()
+    {
+        while (!completed)
+        {
+            if (TutorialMissionManager_2.DemoActive)
+            {
+                Debug.Log("[DemoMode] MISSION 1 건너뜀 → 물이 차 있는 상태로 시작");
+                ApplyClearedStateInstant();
+                yield break;
+            }
+
+            yield return null;
+        }
+    }
+
+    // PlaySequence 를 컷씬 없이 끝까지 진행한 것과 같은 상태를 즉시 만든다.
+    private void ApplyClearedStateInstant()
+    {
+        if (completed) return;
+        completed = true;
+
+        foreach (GameObject go in objectsToActivate)
+            if (go != null) go.SetActive(true);
+
+        if (mission1ClearCutscene != null)
+        {
+            // 컷씬 경로와 같은 수면들을 최종 상태로
+            mission1ClearCutscene.ApplyFinalStateInstant();
+        }
+        else
+        {
+            // 컷씬이 없을 때의 경로(StartPurify + RiseWater)와 같은 최종 상태
+            if (dirtyToCleanWaterRoot != null)
+                foreach (WaterPurify wp in dirtyToCleanWaterRoot.GetComponentsInChildren<WaterPurify>(true))
+                    wp.SnapToPurified();
+
+            if (cleanWater != null)
+            {
+                cleanWater.gameObject.SetActive(true);
+                Vector3 p = cleanWater.localPosition;
+                p.y = waterEndY;
+                cleanWater.localPosition = p;
+            }
+        }
+
+        ActivateAfterWaterRise();
+        NotifyMissionCleared();   // → WaterComplete
+    }
+
 
     private void Update()
     {

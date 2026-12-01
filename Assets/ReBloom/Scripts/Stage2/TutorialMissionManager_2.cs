@@ -86,6 +86,10 @@ public class TutorialMissionManager_2 : NetworkBehaviour
         if (!IsReady || !HasStateAuthority)
             yield break;
 
+        // 시연 모드는 MISSION 1 을 하지 않는다. 컷씬이 끝나면 바로 WaterComplete 로 간다.
+        if (IsDemo)
+            yield break;
+
         // 대기 중 이미 미션이 진행됐다면 덮어쓰지 않는다.
         if (CurrentTutorial != TutorialStep_2.None)
             yield break;
