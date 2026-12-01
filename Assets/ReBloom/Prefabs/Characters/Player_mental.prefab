@@ -330,6 +330,7 @@ GameObject:
   - component: {fileID: 7100000000000000001}
   - component: {fileID: 7100000000000000002}
   - component: {fileID: 8545685302875823709}
+  - component: {fileID: 4845462835140165210}
   m_Layer: 7
   m_Name: Player_mental
   m_TagString: Untagged
@@ -519,10 +520,11 @@ MonoBehaviour:
   _HeldItem: 0
   _AcquiredItem: 0
   _EffectRemainingSeconds: 0
-  _EffectHardDeadline: 0
+  _EffectPausedSeconds: 0
   effectSeconds: 60
-  hardDeadlineMultiplier: 6
+  maxPauseSeconds: 300
   logAcquire: 1
+  logTimer: 1
 --- !u!114 &7100000000000000002
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -550,6 +552,25 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::ItemSensoryEffect
   logEffect: 1
+--- !u!114 &4845462835140165210
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1084002099886820816}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 4bf270a614464dcaa8a8b1a0bde8f68f, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::ResonanceActivationEffect
+  glowMaterial: {fileID: 2100000, guid: 09e0d04060e5496abb91a73c34ad9109, type: 2}
+  upOffset: 0.06
+  coreColor: {r: 1, g: 0.98, b: 0.92, a: 1}
+  ringColor: {r: 0.92, g: 0.96, b: 1, a: 1}
+  scale: 1
+  duration: 2.6
+  logPlay: 1
 --- !u!1 &1165481144042902569
 GameObject:
   m_ObjectHideFlags: 0
