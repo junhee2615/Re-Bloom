@@ -87,6 +87,8 @@ public class GreenhouseClearCutscene : MonoBehaviour
     [SerializeField] private PlantCoreFlowerBloom flowerBloom;
     [Tooltip("나무 성장 컴포넌트. TreeShot FadeIn 완료 시 자동 재생. 미리보기는 Grown 이벤트 차단, 실제 플레이는 Grown 발생.")]
     [SerializeField] private PlantCoreTreeGrow treeGrow;
+    [Tooltip("전기장치 활성화 연출. ElectricityShot FadeIn 완료 직후 순차 발광 애니메이션을 재생한다.")]
+    [SerializeField] private ElectricityClearEffect electricityClearEffect;
     [Tooltip("미리보기에서도 복구 애니메이션을 재생한다. 끄면 카메라 이동만 확인할 수 있다.")]
     [SerializeField] private bool playAnimationsInPreview = true;
 
@@ -294,6 +296,15 @@ public class GreenhouseClearCutscene : MonoBehaviour
 
         yield return FadeInRoutine(fadeDuration);
 
+        // ElectricityShot FadeIn 완료 직후 활성화 연출 시작 (non-blocking — 카메라 후퇴와 동시 재생)
+        if (electricityClearEffect != null)
+        {
+            if (preview && playAnimationsInPreview)
+                electricityClearEffect.PlayPreview();
+            else if (!preview)
+                electricityClearEffect.PlayActual();
+        }
+
         if (electricityHoldDuration > 0f)
         {
             if (electricityRetreatDistance != 0f)
@@ -467,6 +478,7 @@ public class GreenhouseClearCutscene : MonoBehaviour
         if (risingWater != null) risingWater.ResetWater();
         if (flowerBloom != null) flowerBloom.ResetForPreview();
         if (treeGrow   != null) treeGrow.ResetForPreview();
+        if (electricityClearEffect != null) electricityClearEffect.RestoreForPreview();
     }
 
     // ── 샷 간 직선 이동 (SmoothStep, Yaw-only 회전) ──────────

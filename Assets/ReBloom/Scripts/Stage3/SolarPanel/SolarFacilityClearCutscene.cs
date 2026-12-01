@@ -571,7 +571,7 @@ namespace ReBloom.Solar
             if (persistentGlows == null) return;
 
             foreach (SolarPanelRepairGlow glow in persistentGlows)
-                glow?.SetIntensity(intensity);
+                if (glow != null) glow.SetIntensity(intensity);
         }
 
         void CleanupPersistentGlows()
@@ -579,7 +579,7 @@ namespace ReBloom.Solar
             if (persistentGlows == null) return;
 
             foreach (SolarPanelRepairGlow glow in persistentGlows)
-                glow?.Cleanup();
+                if (glow != null) glow.Cleanup();
 
             persistentGlows = null;
         }
@@ -625,7 +625,8 @@ namespace ReBloom.Solar
 
         void StopEffectSounds()
         {
-            energyHumAudioSource?.Stop();
+            // C# ?. 연산자는 Unity 파괴 오브젝트를 non-null로 판단하므로 명시적 검사를 사용한다.
+            if (energyHumAudioSource != null) energyHumAudioSource.Stop();
         }
 
         // ============================================================

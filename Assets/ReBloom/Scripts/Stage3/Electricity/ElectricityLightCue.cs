@@ -55,6 +55,12 @@ namespace ReBloom.Electricity
         MaterialPropertyBlock block;
         float applied = -1f;   // 마지막으로 적용한 밝기. 같으면 건드리지 않는다.
 
+        /// <summary>
+        /// true면 LateUpdate 발광 제어를 건너뛴다.
+        /// <see cref="ElectricityClearEffect"/>가 클리어 후 발광 상태를 직접 제어할 때 사용한다.
+        /// </summary>
+        public bool ExternalOverride { get; set; }
+
         void Reset() => clock = GetComponent<ElectricityPulseClock>();
 
         void Awake()
@@ -81,6 +87,9 @@ namespace ReBloom.Electricity
 
         void LateUpdate()
         {
+            // 외부 컴포넌트(ElectricityClearEffect)가 발광 제어권을 가져간 경우 건너뛴다.
+            if (ExternalOverride) return;
+
             // 역할이 아니면 늘 꺼 둔다. 역할은 Bind보다 늦게 오므로 매 프레임 확인한다.
             // 그리고 **자기 레버를 잡고 있을 때만** 신호가 간다 — 박자는 공유하되 신호는 각자다.
             bool holding = mission == null || mission.IsHeldBy(onlyForRole);

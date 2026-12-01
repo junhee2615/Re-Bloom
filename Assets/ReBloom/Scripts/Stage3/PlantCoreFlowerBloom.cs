@@ -211,7 +211,10 @@ public class PlantCoreFlowerBloom : MonoBehaviour
         if (flowers != null) { SetScales(flowers, flowerBaseScales, startScale); flowers.SetActive(false); }
         if (sprouts != null) { SetScales(sprouts, sproutBaseScales, 1f);           sprouts.SetActive(true); }
 
-        OnCleared(); // played=false 상태이므로 Bloom 코루틴을 시작한다.
+        // OnCleared()를 경유하지 않는다.
+        // OnCleared()는 GreenhouseClearCutscene.ControlsAnimations=true일 때 조기 반환하므로
+        // 컷씬이 명시적으로 호출하는 미리보기 경로에서는 Bloom()을 직접 시작해야 한다.
+        StartCoroutine(Bloom());
     }
 
     /// <summary>
