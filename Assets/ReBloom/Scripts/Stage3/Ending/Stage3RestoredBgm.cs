@@ -46,7 +46,11 @@ public class Stage3RestoredBgm : MonoBehaviour
 
     public void TryStartRestoredBgm()
     {
-        if (!CanStart() || !IsActiveNetworkedStage())
+        if (!CanStart())
+            return;
+
+        // 시연 모드는 전기 미션을 건너뛰고 엔딩으로 가므로, 미션 클리어 조건 없이 재생한다.
+        if (!TutorialMissionManager_3.DemoActive && !IsActiveNetworkedStage())
             return;
 
         StartRestoredBgm();

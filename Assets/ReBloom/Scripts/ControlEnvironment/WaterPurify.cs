@@ -27,18 +27,54 @@ public class WaterPurify : MonoBehaviour
     private bool initialPositionSaved;
     private Coroutine waterRiseCoroutine;
 
+    // SnapToPurified 로 이미 정화된 상태면, 늦게 도는 Start 가 더러운 물로 되돌리지 않는다.
+    private bool purified;
+
     void Start()
     {
         // 1. 물 오브젝트의 Renderer(화면에 그려주는 부품)를 가져옵니다.
         waterRenderer = GetComponent<Renderer>();
-        initialPosition = transform.position;
-        initialPositionSaved = true;
+        if (!initialPositionSaved)
+        {
+            initialPosition = transform.position;
+            initialPositionSaved = true;
+        }
 
         // 2. 시작할 때 원본 머티리얼이 망가지지 않도록 복사본을 만들어 입혀줍니다.
-        if (waterRenderer != null && dirtyWaterMat != null)
+        if (!purified && waterRenderer != null && dirtyWaterMat != null)
         {
             waterRenderer.material = new Material(dirtyWaterMat);
         }
+    }
+
+    /// <summary>
+    /// 연출 없이 정화가 끝난 상태(깨끗한 물 + 올라간 수면)로 즉시 맞춘다. 시연 모드용.
+    /// 꺼져 있는 오브젝트에도 부를 수 있다(코루틴을 쓰지 않는다).
+    /// </summary>
+    public void SnapToPurified()
+    {
+        purified = true;
+
+        if (waterRiseCoroutine != null)
+        {
+            StopCoroutine(waterRiseCoroutine);
+            waterRiseCoroutine = null;
+        }
+
+        if (hideWhenPurified)
+        {
+            SetVisible(false);
+            return;
+        }
+
+        if (!initialPositionSaved)
+        {
+            initialPosition = transform.position;
+            initialPositionSaved = true;
+        }
+
+        ApplyCleanMaterial();
+        transform.position = initialPosition + Vector3.up * riseHeight;
     }
 
     // 외부(미션 매니저 등)에서 이 함수를 부르면 연출이 시작됩니다!
@@ -103,6 +139,7 @@ public class WaterPurify : MonoBehaviour
     {
         StopAllCoroutines();
         waterRiseCoroutine = null;
+        purified = false;
 
         // hideWhenPurified로 숨긴 것도 되돌린다. 안 하면 재테스트(resetWaterBeforeTest)에서
         // 그 수면이 영구히 사라진 채로 다음 판이 시작된다.

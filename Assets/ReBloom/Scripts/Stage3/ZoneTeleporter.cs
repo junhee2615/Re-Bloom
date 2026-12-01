@@ -36,6 +36,18 @@ public class ZoneTeleporter : NetworkBehaviour
     [SerializeField] private AudioSource teleportAudio;
 
 
+    [Header("시연 모드")]
+    [Tooltip("시연 모드에서 이 텔레포터로 이동을 마치면 demoEndingDelay 초 뒤 Host/Client 각자 Stage3EndingCutscene 을 재생한다. " +
+             "WaterfrontToFinalTeleporter 에만 켜 둔다.")]
+    [SerializeField] private bool playEndingInDemo;
+    [SerializeField, Min(0f)] private float demoEndingDelay = 3f;
+
+    // 시연 엔딩이 시작됐으면 모든 텔레포터의 탑승 판정을 막는다(컷씬 중 XR Origin 이 움직여 다른 텔레포터가 작동하지 않게).
+    private static bool demoEndingStarted;
+
+    [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+    private static void ResetStatics() { demoEndingStarted = false; }
+
     [Networked] private NetworkBool Player1On { get; set; }
     [Networked] private NetworkBool Player2On { get; set; }
     [Networked] private NetworkBool IsActivated { get; set; }
@@ -124,6 +136,13 @@ public class ZoneTeleporter : NetworkBehaviour
     {
         if (!HasStateAuthority)
             return;
+
+        if (demoEndingStarted)
+        {
+            Player1On = false;
+            Player2On = false;
+            return;
+        }
 
         if ((facilityCutscene != null && facilityCutscene.IsPlaying) ||
             (teleporterCutscene != null && teleporterCutscene.IsPlaying) ||
@@ -253,12 +272,37 @@ public class ZoneTeleporter : NetworkBehaviour
             );
         }
 
+        // 시연 모드: Final 로 이동을 마친 뒤 엔딩 컷씬. 이 루틴은 RPC 로 모든 피어에서 돈다.
+        if (playEndingInDemo && !demoEndingStarted && TutorialMissionManager_3.DemoActive)
+        {
+            demoEndingStarted = true;
+            StartCoroutine(PlayEndingAfterDelay());
+        }
+
         // 5. 다음 이동을 다시 사용할 수 있도록 초기화
         if (HasStateAuthority)
         {
             IsActivated = false;
         }
     }
+
+    // 각 피어가 자기 화면에서 엔딩을 재생한다(Stage3EndingCutscene 은 로컬 재생 구조).
+    private IEnumerator PlayEndingAfterDelay()
+    {
+        if (demoEndingDelay > 0f)
+            yield return new WaitForSeconds(demoEndingDelay);
+
+        Stage3EndingCutscene ending = FindFirstObjectByType<Stage3EndingCutscene>();
+        if (ending == null)
+        {
+            Debug.LogWarning("[DemoMode] Stage3EndingCutscene 을 찾지 못해 엔딩을 재생하지 못했습니다.", this);
+            yield break;
+        }
+
+        Debug.Log("[DemoMode] Final 도착 → 엔딩 컷씬 재생", this);
+        ending.Play();
+    }
+
 
     private void TeleportPlayers()
     {
