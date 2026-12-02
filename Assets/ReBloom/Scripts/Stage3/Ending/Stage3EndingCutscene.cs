@@ -57,6 +57,7 @@ public class Stage3EndingCutscene : MonoBehaviour
         [NonSerialized] public Vector3 walkStartPosition;
         [NonSerialized] public Quaternion walkStartRotation;
         [NonSerialized] public bool walkCaptured;
+        [NonSerialized] public bool walkAnimStarted;
 
         // 엔딩을 시작했던 자리(온실 문 앞). 크레딧의 손 흔들기 컷에서 이 자리로 돌아온다.
         [NonSerialized] public Vector3 homePosition;
@@ -154,6 +155,22 @@ public class Stage3EndingCutscene : MonoBehaviour
     [Tooltip("멈춘 뒤 바라볼 방향(WalkTarget의 방향)으로 몸을 돌리는 시간(초).")]
     [SerializeField, Min(0.05f)] private float turnToView = 0.9f;
 
+    [Tooltip("걷기 시작 시 가속 시간(초). 전체 SmoothStep 대신 양 끝만 부드럽게.")]
+    [SerializeField, Min(0f)] private float walkEaseIn = 0.4f;
+
+    [Tooltip("걷기 끝 시 감속 시간(초).")]
+    [SerializeField, Min(0f)] private float walkEaseOut = 0.4f;
+
+    [Tooltip("두 번째 캐릭터(Echo)의 걷기 애니메이션 시작 오프셋(초). 0.4이면 첫 번째 캐릭터보다 0.4초 앞서 시작해 발이 엇갈린다.")]
+    [SerializeField, Min(0f)] private float walkPhaseOffset = 0.4f;
+
+    [Tooltip("걷기 위상 오프셋 적용에 쓸 Animator 상태 이름.")]
+    [SerializeField] private string walkStateName = "Walk";
+
+    [Tooltip("걷기 중 Animator 재생 속도 배율. WalkCurve 도함수에 곱해 발 미끄러짐을 최소화한다. " +
+             "11s Walk 클립 기준 1.22 권장(22% 단축에 대응). 0이면 속도 동기화 비활성.")]
+    [SerializeField, Min(0f)] private float walkAnimatorSpeed = 1.07f;
+
     [Header("발소리")]
     [Tooltip("걸을 때 쓸 발소리. 여러 걸음이 이어진 긴 클립이면 엔딩 시작 때 걸음 하나씩 잘라 쓴다(Grass Footstep Long).")]
     [SerializeField] private AudioClip footstepClip;
@@ -204,6 +221,13 @@ public class Stage3EndingCutscene : MonoBehaviour
     [SerializeField, Min(0f)] private float glowRemainIntensity = 1.5f;
     [Tooltip("HandGlow 클립에서 최고 밝기에 닿는 지점(0~1).")]
     [SerializeField, Range(0.01f, 1f)] private float glowPeakAt = 0.12f;
+
+    [Tooltip("연결하면 위의 빛·파티클 제어 대신 이 공명 비주얼이 담당한다. 비우면 기존 방식.")]
+    [SerializeField] private EndingResonanceVisual resonanceVisual;
+
+    [Header("Foot IK (엔딩 전용)")]
+    [Tooltip("Idle·Walk 상태의 Foot IK가 켜진 엔딩 전용 컨트롤러. 비우면 캐릭터 원본 컨트롤러를 그대로 쓴다.")]
+    [SerializeField] private RuntimeAnimatorController endingAnimatorController;
 
     [Header("안개")]
     [Tooltip("엔딩 시작 때 깔아 둘 안개 강도. Resonance 안개의 기본 강도에 곱한다.")]
@@ -316,6 +340,14 @@ public class Stage3EndingCutscene : MonoBehaviour
         if (greenhouseCutscene != null)
             greenhouseCutscene.Finished -= OnGreenhouseFinished;
         CinemachineCore.CameraUpdatedEvent.RemoveListener(OnCameraUpdated);
+
+        // 비활성화된 엔딩이 효과를 다시 시작하지 못하게 코루틴·타임라인·비주얼을 멈춘다.
+        StopAllCoroutines();
+        if (director != null && director.state == PlayState.Playing)
+            director.Stop();
+        isPlaying = false;
+        if (resonanceVisual != null)
+            resonanceVisual.StopAndReset();
 #if UNITY_EDITOR
         editorTestRun = false;
 #endif
@@ -505,6 +537,13 @@ public class Stage3EndingCutscene : MonoBehaviour
         foreach (EndingActor actor in actors)
             PrepareActor(actor);
 
+        if (resonanceVisual != null)
+        {
+            EndingActor first = actors.Length > 0 ? actors[0] : null;
+            EndingActor second = actors.Length > 1 ? actors[1] : null;
+            resonanceVisual.Initialize(first?.root, second?.root, first?.meetPose, second?.meetPose);
+        }
+
         BuildStepSlices();
         foreach (EndingActor actor in actors)
             PrepareFootsteps(actor);
@@ -540,6 +579,9 @@ public class Stage3EndingCutscene : MonoBehaviour
         }
 
         SetFadeAlpha(1f);
+
+        if (resonanceVisual != null)
+            resonanceVisual.StopAndReset();
 
         isPlaying = false;
 #if UNITY_EDITOR
@@ -684,6 +726,9 @@ public class Stage3EndingCutscene : MonoBehaviour
     // IK 가중치를 서서히 0으로 내려 손을 다시 애니메이션(Idle)에 맡긴다 — 손이 다리 옆으로 내려간다.
     private void ApplyHandRelease(float progress)
     {
+        if (resonanceVisual != null)
+            resonanceVisual.BeginRelease();
+
         float weight = 1f - Mathf.SmoothStep(0f, 1f, progress);
 
         foreach (EndingActor actor in actors)
@@ -714,11 +759,18 @@ public class Stage3EndingCutscene : MonoBehaviour
         float t = progress * duration;
         float moveFrom = turnToWalk * 0.5f;
         float moveTo = Mathf.Max(moveFrom + 0.1f, duration - turnToView * 0.6f);
-        float u = Mathf.Clamp01((t - moveFrom) / (moveTo - moveFrom));
-        bool walking = progress < 1f && u > 0f && u < 1f;
+        float rawU = Mathf.Clamp01((t - moveFrom) / (moveTo - moveFrom));
+        bool walking = progress < 1f && rawU > 0f && rawU < 1f;
 
-        foreach (EndingActor actor in actors)
+        // 양 끝만 부드럽게 — 전체 SmoothStep 제거
+        float moveDuration = moveTo - moveFrom;
+        float eI = moveDuration > 0f ? Mathf.Min(walkEaseIn / moveDuration, 0.45f) : 0f;
+        float eO = moveDuration > 0f ? Mathf.Min(walkEaseOut / moveDuration, 0.45f) : 0f;
+        float u = WalkCurve(rawU, eI, eO);
+
+        for (int ai = 0; ai < actors.Length; ai++)
         {
+            EndingActor actor = actors[ai];
             if (actor == null || actor.root == null || actor.walkTarget == null) continue;
 
             Transform body = actor.root.transform;
@@ -741,19 +793,77 @@ public class Stage3EndingCutscene : MonoBehaviour
                         Mathf.SmoothStep(0f, 1f, (t - (duration - turnToView)) / turnToView))
                     : pathRotation;
 
-            Vector3 position = Vector3.Lerp(actor.walkStartPosition, actor.walkTarget.position, Mathf.SmoothStep(0f, 1f, u));
+            Vector3 position = Vector3.Lerp(actor.walkStartPosition, actor.walkTarget.position, u);
             if (snapToGround)
                 position.y = GroundHeight(position);
 
             body.SetPositionAndRotation(position, rotation);
 
             if (actor.animator != null)
-                actor.animator.SetBool(IsWalkingId, walking);
+            {
+                if (walking && !actor.walkAnimStarted)
+                {
+                    actor.walkAnimStarted = true;
+                    actor.animator.SetBool(IsWalkingId, true);
+                    // Echo(1번 캐릭터)는 위상을 오프셋해 걸음이 엇갈리게 한다
+                    if (ai > 0 && walkPhaseOffset > 0f && !string.IsNullOrEmpty(walkStateName))
+                        actor.animator.CrossFadeInFixedTime(walkStateName, 0.12f, -1, walkPhaseOffset);
+                }
+                else if (!walking && actor.walkAnimStarted)
+                {
+                    actor.walkAnimStarted = false;
+                    actor.animator.SetBool(IsWalkingId, false);
+                    actor.animator.speed = 1f;  // 걷기 종료 시 Animator 속도 복원
+                }
+                else
+                {
+                    actor.animator.SetBool(IsWalkingId, walking);
+                }
+
+                // 실제 이동 속도에 맞춰 Animator 속도를 조정 — 발 미끄러짐 감소
+                if (walking && walkAnimatorSpeed > 0f)
+                {
+                    float deriv = WalkCurveDerivative(rawU, eI, eO);
+                    actor.animator.speed = Mathf.Clamp(walkAnimatorSpeed * deriv, 0.05f, 3f);
+                }
+            }
 
             actor.walking = walking;
         }
 
         UpdateWalkCenter();
+    }
+
+    // 양 끝만 가속·감속하는 사다리꼴 속도 곡선. eI·eO는 각각 가속·감속 구간의 u 비율(0~0.45).
+    // SmoothStep과 달리 중간 구간을 등속으로 유지해 발 미끄러짐을 최소화한다.
+    private static float WalkCurve(float u, float eI, float eO)
+    {
+        if (u <= 0f) return 0f;
+        if (u >= 1f) return 1f;
+
+        float denom = Mathf.Max(0.001f, 1f - eI * 0.5f - eO * 0.5f);
+        float vMax = 1f / denom;
+
+        if (u < eI)
+            return vMax * u * u / (2f * Mathf.Max(0.0001f, eI));
+
+        float midStart = vMax * eI * 0.5f;
+        if (u <= 1f - eO)
+            return midStart + vMax * (u - eI);
+
+        float v = 1f - u;
+        return 1f - vMax * v * v / (2f * Mathf.Max(0.0001f, eO));
+    }
+
+    // WalkCurve의 순간 속도(도함수). eI·eO 구간 연결점에서 연속. 평균값=1 기준.
+    private static float WalkCurveDerivative(float u, float eI, float eO)
+    {
+        if (u <= 0f || u >= 1f) return 0f;
+        float vMax = 1f / Mathf.Max(0.001f, 1f - eI * 0.5f - eO * 0.5f);
+        if (u < eI) return vMax * u / Mathf.Max(0.0001f, eI);
+        if (u <= 1f - eO) return vMax;
+        float v = 1f - u;
+        return vMax * v / Mathf.Max(0.0001f, eO);
     }
 
     // 지나는 길의 지면 높이. 못 찾으면 넘겨받은 높이 그대로.
@@ -836,10 +946,17 @@ public class Stage3EndingCutscene : MonoBehaviour
         {
             glowStarted = true;
 
-            if (glowLight != null)
-                glowLight.enabled = true;
-            if (glowParticles != null)
-                glowParticles.Play(true);
+            if (resonanceVisual != null)
+            {
+                resonanceVisual.Begin();
+            }
+            else
+            {
+                if (glowLight != null)
+                    glowLight.enabled = true;
+                if (glowParticles != null)
+                    glowParticles.Play(true);
+            }
 
             // 손바닥이 닿는 순간 렌더러(PC_Renderer)의 FlatKit 안개를 끈다. Play 종료 시 원래대로 돌아온다.
             if (disableFlatKitFogOnTouch)
@@ -852,6 +969,12 @@ public class Stage3EndingCutscene : MonoBehaviour
             // 복원 전 색감 필터(RestorationColor, Stage3는 채도 -65 · 노출 -0.4 · 대비 +15)도 즉시 끈다.
             // 회색 필터처럼 보이던 원인은 이쪽이다 — 안개와는 별개의 렌더러 피처라서 안개를 꺼도 남는다.
             RestorationColorSceneController.DeactivateAll();
+        }
+
+        if (resonanceVisual != null)
+        {
+            resonanceVisual.SetProgress(progress);
+            return;
         }
 
         if (glowLight != null)
@@ -874,7 +997,7 @@ public class Stage3EndingCutscene : MonoBehaviour
     // 몸은 애니메이터(Idle)에 맡기고 모든 리그 제약을 끈다(가중치 0). 배치할 때 잡아 둔 포즈나
     // 컨트롤러를 따라가던 IK 타깃이 손을 엉뚱한 곳에 붙잡지 않도록 — 두 손 모두 다리 옆으로 내려간다.
     // 손을 올리는 팔의 IK만 HandReach가 다시 켠다.
-    private static void PrepareActor(EndingActor actor)
+    private void PrepareActor(EndingActor actor)
     {
         if (actor == null || actor.root == null) return;
 
@@ -883,15 +1006,48 @@ public class Stage3EndingCutscene : MonoBehaviour
             constraint.weight = 0f;
 
         // 팔꿈치 힌트가 위팔 뼈(arm_stretch)의 자식이면, 힌트를 옮길 때마다 IK가 위팔을 돌리고
-        // 위팔을 따라 힌트가 다시 움직여 팔이 덜덜 떨린다. 뼈 밖(캐릭터 루트 아래)으로 빼 둔다.
-        // IK 타깃처럼 Animator 바깥에 있어도 리그는 씬 Transform으로 읽는다.
-        Transform hint = actor.reachIK != null ? actor.reachIK.data.hint : null;
-        Transform upperArm = actor.reachIK != null ? actor.reachIK.data.root : null;
-        if (hint != null && upperArm != null && hint.IsChildOf(upperArm))
-            hint.SetParent(actor.root.transform, true);
-
+        // 위팔을 따라 힌트가 다시 움직여 팔이 덜덜 떨린다. 팔 뼈 밖으로 빼 둔다.
+        // 단, RigBuilder가 이미 Animator 계층 기준으로 스트림 핸들을 묶어 두므로
+        // 힌트는 실제 Animator(컨트롤러가 있는 것)의 직계 자식으로 둔다 — Animator 바깥으로 빼면 바인딩 오류가 난다.
         actor.animator = actor.root.GetComponentsInChildren<Animator>(true)
             .FirstOrDefault(a => a.runtimeAnimatorController != null);
+
+        // 엔딩 전용 컨트롤러(Foot IK 활성)를 적용. Inspector 미연결 시 에디터에서 에셋 경로로 자동 탐색.
+        RuntimeAnimatorController endingCtrl = endingAnimatorController;
+#if UNITY_EDITOR
+        if (endingCtrl == null)
+            endingCtrl = UnityEditor.AssetDatabase.LoadAssetAtPath<RuntimeAnimatorController>(
+                "Assets/ReBloom/Character_Art/Animations/EndingCharacterAnimator.controller");
+#endif
+        if (endingCtrl != null && actor.animator != null)
+            actor.animator.runtimeAnimatorController = endingCtrl;
+
+        Transform hint = actor.reachIK != null ? actor.reachIK.data.hint : null;
+        Transform upperArm = actor.reachIK != null ? actor.reachIK.data.root : null;
+        if (actor.animator != null && hint != null && upperArm != null
+            && hint.IsChildOf(upperArm) && hint.parent != actor.animator.transform)
+        {
+            // 이미 그래프가 만들어진 상태(켜져 있음)라면: 그래프를 먼저 걷고 → 계층을 바꾸고 →
+            // Animator 바인딩을 새로 잡은 뒤(Rebind) → 그래프를 한 번만 다시 만든다.
+            // RigBuilder.Build만으로는 Animator가 들고 있는 옛 스트림 바인딩(옛 경로)이 갱신되지 않는다.
+            // 꺼져 있던 액터는 아래 SetActive(true) 때 Animator·RigBuilder가 새 계층으로 처음 묶이므로 옮기기만 한다.
+            RigBuilder builder = actor.animator.GetComponent<RigBuilder>();
+            bool rebuild = builder != null && builder.enabled && actor.animator.isActiveAndEnabled;
+
+            if (rebuild)
+                builder.Clear();
+
+            hint.SetParent(actor.animator.transform, true);   // 월드 위치·회전 유지
+
+            if (rebuild)
+            {
+                // 이 Unity 버전의 Animator.Rebind()에는 포즈 유지 오버로드가 없다(반환형 void, 인자 없음).
+                // 엔딩 시작 시점의 액터는 Idle이라 기본 상태로 되돌아가도 문제없다.
+                actor.animator.Rebind();
+                actor.animator.Update(0f);      // 바인딩 갱신 직후 포즈를 한 번 평가
+                builder.Build();
+            }
+        }
 
         if (actor.animator == null)
             Debug.LogWarning($"[Stage3Ending] {actor.root.name}에 컨트롤러가 있는 Animator가 없습니다. 걷기 애니메이션이 나오지 않습니다.", actor.root);
