@@ -8668,6 +8668,7 @@ MonoBehaviour:
   treeGrow: {fileID: 1465884811}
   electricityClearEffect: {fileID: 1798272098}
   playAnimationsInPreview: 1
+  restoredBgm: {fileID: 2410000004}
   disableResonance: 1
   disableBuiltinFog: 1
   hideRemoteAvatars: 1
@@ -31900,7 +31901,7 @@ AudioSource:
   m_PlayOnAwake: 0
   m_Volume: 0
   m_Pitch: 1
-  Loop: 1
+  Loop: 0
   Mute: 0
   Spatialize: 0
   SpatializePostEffects: 0
@@ -31994,6 +31995,8 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: dce5c82da1fe4fe4ba1e5b07a219341e, type: 3}
   m_Name: Stage3RestoredBgm
   m_EditorClassIdentifier: Assembly-CSharp::Stage3RestoredBgm
+  originalClip: {fileID: 8300000, guid: d121ed70200b782468eacad201adfa43, type: 3}
+  extendedClip: {fileID: 8300000, guid: b217378314d106e46aa01fa02eff10f9, type: 3}
   targetVolume: 0.7
   fadeInSeconds: 3
   fadeOutSeconds: 2

@@ -8,6 +8,9 @@ using UnityEngine.SceneManagement;
 [RequireComponent(typeof(AudioSource))]
 public class Stage3RestoredBgm : MonoBehaviour
 {
+    [Header("Clips")]
+    [SerializeField] private AudioClip originalClip;
+    [SerializeField] private AudioClip extendedClip;
     [Header("Fade")]
     [SerializeField, Range(0f, 1f)] private float targetVolume = 0.7f;
     [SerializeField, Min(0f)] private float fadeInSeconds = 3f;
@@ -20,15 +23,24 @@ public class Stage3RestoredBgm : MonoBehaviour
     private bool started;
     private bool leavingStage;
     private bool endingFadeOutStarted;
+    private GreenhouseClearCutscene greenhouse;
+    private Stage3EndingCutscene ending;
+    private GreenhouseClearCutscene greenhouseOwner;
+    private bool previewPlayback;
+    private bool waitingForEnding;
 
     private void Awake()
     {
         stageScene = gameObject.scene;
         source = GetComponent<AudioSource>();
-        source.loop = true;
+        source.loop = false;
+        source.pitch = 1f;
         source.playOnAwake = false;
         source.spatialBlend = 0f;
         source.volume = 0f;
+        if (originalClip == null) originalClip = source.clip;
+        greenhouse = FindFirstObjectByType<GreenhouseClearCutscene>();
+        ending = FindFirstObjectByType<Stage3EndingCutscene>();
 
         if (source.clip == null)
             Debug.LogError("[Stage3 Restored BGM] AudioSource에 복원 BGM AudioClip이 없습니다.", this);
@@ -42,10 +54,70 @@ public class Stage3RestoredBgm : MonoBehaviour
     private void OnDisable()
     {
         SceneManager.activeSceneChanged -= OnActiveSceneChanged;
+        StopAllCoroutines();
+        if (source != null)
+        {
+            source.Stop();
+            source.volume = 0f;
+            source.clip = originalClip;
+        }
+        fadeRoutine = null;
+        started = false;
+        previewPlayback = waitingForEnding = false;
+        greenhouseOwner = null;
+        endingFadeOutStarted = false;
+    }
+
+    public void StartForGreenhouse(GreenhouseClearCutscene owner, bool manualPreview)
+    {
+        if (!CanStart() || extendedClip == null) return;
+        greenhouseOwner = owner;
+        previewPlayback = manualPreview;
+        source.clip = extendedClip;
+        StartRestoredBgm();
+    }
+
+    public void CompleteGreenhouse(GreenhouseClearCutscene owner)
+    {
+        if (!started || greenhouseOwner != owner) return;
+        if (previewPlayback) { CancelGreenhouse(owner); return; }
+        // XR preparation may delay the handoff; do not consume the track during that wait.
+        waitingForEnding = true;
+        source.Pause();
+    }
+
+    public void CancelGreenhouse(GreenhouseClearCutscene owner)
+    {
+        if (greenhouseOwner != owner || leavingStage) return;
+        StopAllCoroutines();
+        fadeRoutine = null;
+        source.Stop();
+        source.volume = 0f;
+        source.clip = originalClip;
+        greenhouseOwner = null;
+        started = previewPlayback = waitingForEnding = endingFadeOutStarted = false;
+    }
+
+    private bool ResumeForEnding()
+    {
+        if (!started) return false;
+        if (waitingForEnding && ending != null && ending.IsPlaying)
+        {
+            waitingForEnding = false;
+            source.UnPause();
+        }
+        return true;
+    }
+
+    private bool DeferToGreenhouse()
+    {
+        // Debug Clear calls the legacy entry point before the electricity shot.
+        return greenhouse != null && greenhouse.PlaysOnClear && (ending == null || !ending.IsPlaying);
     }
 
     public void TryStartRestoredBgm()
     {
+        if (ResumeForEnding() || DeferToGreenhouse()) return;
         if (!CanStart())
             return;
 
@@ -53,18 +125,22 @@ public class Stage3RestoredBgm : MonoBehaviour
         if (!TutorialMissionManager_3.DemoActive && !IsActiveNetworkedStage())
             return;
 
+        source.clip = originalClip;
         StartRestoredBgm();
     }
 
 #if UNITY_EDITOR
     public bool TryStartRestoredBgmForEditorTest()
     {
+        if (ResumeForEnding()) return true;
+        if (DeferToGreenhouse()) return false;
         if (started)
             return true;
 
         if (!CanStart() || !HasRestorationMission())
             return false;
 
+        source.clip = originalClip;
         StartRestoredBgm();
         return true;
     }
@@ -81,7 +157,7 @@ public class Stage3RestoredBgm : MonoBehaviour
 
     private bool CanStart()
     {
-        return !started && !leavingStage && source.clip != null && IsStageActive();
+        return isActiveAndEnabled && !started && !leavingStage && source.clip != null && IsStageActive();
     }
 
     private bool IsStageActive()
