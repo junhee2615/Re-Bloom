@@ -60,6 +60,24 @@ public class ElectricityClearEffect : MonoBehaviour
     [Tooltip("코일이 밝아지는 데 걸리는 시간(초). SmoothStep 보간.")]
     [SerializeField, Min(0.01f)] private float coilFadeDuration = 0.5f;
 
+    [Header("효과음")]
+    [Tooltip("표시등 점등 Beep 재생용 AudioSource. SetupElectricityClearAudio 메뉴로 자동 생성.")]
+    [SerializeField] private AudioSource beepAudioSource;
+    [Tooltip("코일 작동 Hum 재생용 AudioSource (루프). SetupElectricityClearAudio 메뉴로 자동 생성.")]
+    [SerializeField] private AudioSource humAudioSource;
+    [Tooltip("표시등 점등 효과음 클립 (Stage3_Electricity_IndicatorBeep).")]
+    [SerializeField] private AudioClip indicatorBeepClip;
+    [Tooltip("코일 작동음 클립 (Stage3_Clear_EnergyHum, 루프).")]
+    [SerializeField] private AudioClip energyHumClip;
+
+    [Header("효과음 피치 (표시등)")]
+    [Tooltip("표시등 1 점등 Beep 피치.")]
+    [SerializeField, Range(0.5f, 2f)] private float beepPitch1 = 1.0f;
+    [Tooltip("표시등 2 점등 Beep 피치.")]
+    [SerializeField, Range(0.5f, 2f)] private float beepPitch2 = 1.1f;
+    [Tooltip("표시등 3 점등 Beep 피치.")]
+    [SerializeField, Range(0.5f, 2f)] private float beepPitch3 = 1.2f;
+
     // ─────────────────────────────────────────────────────────────
 
     private static readonly int EmissionColorID = Shader.PropertyToID("_EmissionColor");
@@ -67,6 +85,8 @@ public class ElectricityClearEffect : MonoBehaviour
     // 런타임 머티리얼 인스턴스 관리
     // 렌더러 순서: [0]=light1, [1]=light2, [2]=light3, [3]=echoCoil, [4]=lumenCoil
     private Material[][] _originalMats;
+    private Material[][] _runtimeMats;               // 생성한 런타임 인스턴스 (SetRendererColor 직접 기록용)
+    private MaterialPropertyBlock[] _originalBlocks; // 제어권 인수 직전의 PropertyBlock (복원용)
     private bool _runtimeMatsCreated;
 
     // PropertyBlock — Start() / RestoreForPreview()에서 echoCoil 기본 발광 숨김 전용
@@ -107,6 +127,7 @@ public class ElectricityClearEffect : MonoBehaviour
 
     private void OnDestroy()
     {
+        StopHum();
         DestroyRuntimeMaterials();
     }
 
@@ -118,10 +139,7 @@ public class ElectricityClearEffect : MonoBehaviour
     /// </summary>
     public void PlayActual()
     {
-        StopAllCoroutines();
-        TakeControl();
-        EnsureRuntimeMaterials();
-        StartCoroutine(ActivateRoutine(preview: false));
+        BeginSequence(preview: false);
     }
 
     /// <summary>
@@ -130,11 +148,7 @@ public class ElectricityClearEffect : MonoBehaviour
     /// </summary>
     public void PlayPreview()
     {
-        Debug.Log($"[ElectricityClearEffect] PlayPreview 호출 — lightCue={(lightCue != null ? lightCue.name : "null")}", this);
-        StopAllCoroutines();
-        TakeControl();
-        EnsureRuntimeMaterials();
-        StartCoroutine(ActivateRoutine(preview: true));
+        BeginSequence(preview: true);
     }
 
     /// <summary>
@@ -146,42 +160,100 @@ public class ElectricityClearEffect : MonoBehaviour
         if (finalStateApplied) return;
 
         StopAllCoroutines();
-        DestroyRuntimeMaterials();    // 원본 머티리얼 복원
+        StopBeep();
+        StopHum();
+        DestroyRuntimeMaterials();    // 원본 머티리얼 + 제어권 인수 전 PropertyBlock 복원
         HideDefaultEmission(echoCoil); // echoCoil 기본 하늘색 발광 재숨김
         ReleaseControl();
     }
 
     // ── 메인 연출 ─────────────────────────────────────────────
 
-    private IEnumerator ActivateRoutine(bool preview)
+    // 시작 시마다 결정적으로 초기화한 뒤 단일 타임라인 코루틴을 시작한다.
+    // (이전 시퀀스 코루틴·오디오 정지, 5개 대상 발광 검정 리셋, PropertyBlock 비움)
+    private void BeginSequence(bool preview)
     {
-        Debug.Log($"[ElectricityClearEffect] ActivateRoutine 시작 (preview={preview}). " +
-                  $"light1={(light1 != null ? light1.name : "null")}", this);
+        StopAllCoroutines();   // 이 컴포넌트가 시작한 코루틴만 대상
+        StopBeep();
+        StopHum();
+        TakeControl();
+        EnsureRuntimeMaterials();
+        ResetTargetsToBlack();
+        StartCoroutine(TimelineRoutine(preview));
+    }
 
-        float gap = Mathf.Max(0f, indicatorInterval - indicatorFadeDuration);
+    // 모든 이벤트(Beep·점등·Hum·코일)를 하나의 공통 기준 시각(origin)에서의 절대 경과 시간으로 평가한다.
+    // 측정된 결함: 이전 구현은 시작 시 상태를 결정적으로 초기화하지 않아 반복 미리보기에서
+    // 이전 점등/Hum 상태가 남았고, 복원 시 표시등 PropertyBlock이 비어 베이크된 붉은 발광이 보였다.
+    // 단일 절대 시계(double)로 모든 이벤트를 평가하면 Fade·Wait 단계별 deltaTime/대기 오차가
+    // 누적되지 않는다. (특정 환경의 프레임 스톨을 원인으로 단정하지 않는다.)
+    private IEnumerator TimelineRoutine(bool preview)
+    {
+        Renderer[] lights = { light1, light2, light3 };
+        float[] lightStart = { 0f, indicatorInterval, indicatorInterval * 2f };
+        float[] pitches = { beepPitch1, beepPitch2, beepPitch3 };
+        bool[] lightDone = new bool[3];
 
-        // 표시등 1 → 2 → 3 순차 활성화 (SmoothStep)
-        yield return StartCoroutine(FadeColorRoutine(light1, Color.black, indicatorOnColor, indicatorFadeDuration));
-        if (gap > 0f) yield return new WaitForSeconds(gap);
+        // 코일 시작: 표시등 3 시작 후 max(표시등 Fade, coilDelay - interval*2) 뒤 (기존 의미 유지)
+        float coilStart = indicatorInterval * 2f +
+                          Mathf.Max(indicatorFadeDuration, coilDelay - indicatorInterval * 2f);
+        bool coilsDone = false, humStarted = false;
+        int nextBeep = 0;
 
-        yield return StartCoroutine(FadeColorRoutine(light2, Color.black, indicatorOnColor, indicatorFadeDuration));
-        if (gap > 0f) yield return new WaitForSeconds(gap);
+        double origin = Time.realtimeSinceStartupAsDouble;
 
-        yield return StartCoroutine(FadeColorRoutine(light3, Color.black, indicatorOnColor, indicatorFadeDuration));
+        while (true)
+        {
+            double t = Time.realtimeSinceStartupAsDouble - origin;
 
-        // 에코 코일 + 루멘 코일: coilDelay 기준 동시 활성화
-        float elapsed = indicatorFadeDuration * 3f + gap * 2f;
-        float coilWait = Mathf.Max(0f, coilDelay - elapsed);
-        if (coilWait > 0f) yield return new WaitForSeconds(coilWait);
+            // Beep1/2/3은 각각 정확히 한 번씩 재생한다 (밀린 이벤트도 누락하지 않는다).
+            while (nextBeep < 3 && t >= lightStart[nextBeep])
+            {
+                PlayBeep(pitches[nextBeep]);
+                nextBeep++;
+            }
 
-        // 두 코일 동시 시작 (echoCoil은 background, lumenCoil을 yield)
-        StartCoroutine(FadeColorRoutine(echoCoil, Color.black, echoCoilOnColor, coilFadeDuration));
-        yield return StartCoroutine(FadeColorRoutine(lumenCoil, Color.black, lumenCoilOnColor, coilFadeDuration));
+            for (int i = 0; i < 3; i++)
+            {
+                if (lightDone[i] || t < lightStart[i]) continue;
+                float k = Mathf.Clamp01((float)((t - lightStart[i]) / indicatorFadeDuration));
+                SetRendererColor(lights[i], Color.Lerp(Color.black, indicatorOnColor, Mathf.SmoothStep(0f, 1f, k)));
+                if (k >= 1f) lightDone[i] = true;
+            }
 
-        Debug.Log($"[ElectricityClearEffect] ActivateRoutine 완료 (preview={preview})", this);
+            if (!humStarted && t >= coilStart)
+            {
+                humStarted = true;
+                StartHum();
+            }
+
+            if (!coilsDone && t >= coilStart)
+            {
+                float k = Mathf.Clamp01((float)((t - coilStart) / coilFadeDuration));
+                float s = Mathf.SmoothStep(0f, 1f, k);
+                SetRendererColor(echoCoil,  Color.Lerp(Color.black, echoCoilOnColor,  s));
+                SetRendererColor(lumenCoil, Color.Lerp(Color.black, lumenCoilOnColor, s));
+                if (k >= 1f) coilsDone = true;
+            }
+
+            if (coilsDone && lightDone[0] && lightDone[1] && lightDone[2]) break;
+            yield return null;
+        }
 
         if (!preview)
             finalStateApplied = true;
+    }
+
+    // 5개 대상의 발광을 검정으로 되돌리고 PropertyBlock을 비운다 (제어권 인수 후 모든 시작 시점에 호출).
+    private void ResetTargetsToBlack()
+    {
+        Renderer[] targets = GetAllTargetRenderers();
+        for (int i = 0; i < targets.Length; i++)
+        {
+            if (targets[i] == null) continue;
+            targets[i].SetPropertyBlock(new MaterialPropertyBlock());
+            SetRendererColor(targets[i], Color.black);
+        }
     }
 
     // ── 발광 제어권 ───────────────────────────────────────────
@@ -191,7 +263,6 @@ public class ElectricityClearEffect : MonoBehaviour
         if (lightCue != null)
         {
             lightCue.ExternalOverride = true;
-            Debug.Log($"[ElectricityClearEffect] TakeControl — ExternalOverride=true ({lightCue.name})", this);
         }
         else
         {
@@ -204,7 +275,6 @@ public class ElectricityClearEffect : MonoBehaviour
         if (lightCue != null)
         {
             lightCue.ExternalOverride = false;
-            Debug.Log($"[ElectricityClearEffect] ReleaseControl — ExternalOverride=false ({lightCue.name})", this);
         }
     }
 
@@ -222,6 +292,7 @@ public class ElectricityClearEffect : MonoBehaviour
         SetRendererColor(light3,    indicatorOnColor);
         SetRendererColor(echoCoil,  echoCoilOnColor);
         SetRendererColor(lumenCoil, lumenCoilOnColor);
+        StartHum(); // Late Join: 표시등 Beep 없이 Hum만 재생
     }
 
     // ── 런타임 머티리얼 관리 ──────────────────────────────────
@@ -237,11 +308,17 @@ public class ElectricityClearEffect : MonoBehaviour
 
         Renderer[] targets = GetAllTargetRenderers();
         _originalMats = new Material[targets.Length][];
+        _runtimeMats = new Material[targets.Length][];
+        _originalBlocks = new MaterialPropertyBlock[targets.Length];
 
         for (int i = 0; i < targets.Length; i++)
         {
             Renderer r = targets[i];
             if (r == null) continue;
+
+            // 제어권 인수 직전의 PropertyBlock 보존 (ElectricityLightCue가 쓴 값 등) — 복원 시 되돌린다.
+            _originalBlocks[i] = new MaterialPropertyBlock();
+            r.GetPropertyBlock(_originalBlocks[i]);
 
             // 원본 sharedMaterials 보존
             _originalMats[i] = r.sharedMaterials;
@@ -257,13 +334,13 @@ public class ElectricityClearEffect : MonoBehaviour
                 inst[s].SetColor("_EmissionColor", Color.black); // 초기값 꺼짐
             }
             r.materials = inst;
+            _runtimeMats[i] = inst;
 
             // PropertyBlock이 머티리얼 직접 제어를 덮어쓰지 않도록 빈 블록으로 교체
             r.SetPropertyBlock(new MaterialPropertyBlock());
         }
 
         _runtimeMatsCreated = true;
-        Debug.Log("[ElectricityClearEffect] EnsureRuntimeMaterials: 런타임 머티리얼 생성 완료", this);
     }
 
     /// <summary>
@@ -279,18 +356,23 @@ public class ElectricityClearEffect : MonoBehaviour
             Renderer r = targets[i];
             if (r == null) continue;
 
-            // 현재 런타임 인스턴스 Destroy
-            foreach (Material m in r.materials)
-                if (m != null) Destroy(m);
-
-            // 원본 복원
+            // 원본 복원 후 우리가 만든 런타임 인스턴스만 Destroy
             if (_originalMats != null && _originalMats[i] != null)
                 r.sharedMaterials = _originalMats[i];
+
+            if (_runtimeMats != null && _runtimeMats[i] != null)
+                foreach (Material m in _runtimeMats[i])
+                    if (m != null) Destroy(m);
+
+            // 제어권 인수 전 PropertyBlock 복원 (비어 있으면 빈 블록)
+            if (_originalBlocks != null && _originalBlocks[i] != null)
+                r.SetPropertyBlock(_originalBlocks[i]);
         }
 
         _originalMats = null;
+        _runtimeMats = null;
+        _originalBlocks = null;
         _runtimeMatsCreated = false;
-        Debug.Log("[ElectricityClearEffect] DestroyRuntimeMaterials: 원본 머티리얼 복원 완료", this);
     }
 
     private Renderer[] GetAllTargetRenderers()
@@ -298,36 +380,17 @@ public class ElectricityClearEffect : MonoBehaviour
 
     // ── 렌더러 색상 설정 ──────────────────────────────────────
 
-    private IEnumerator FadeColorRoutine(Renderer r, Color from, Color to, float duration)
-    {
-        if (r == null) yield break;
-
-        Debug.Log($"[FadeColorRoutine] 시작: {r.name} from={from} to={to} duration={duration}s", this);
-
-        float elapsed = 0f;
-        int frameCount = 0;
-        while (elapsed < duration)
-        {
-            elapsed += Time.deltaTime;
-            float t = Mathf.SmoothStep(0f, 1f, Mathf.Clamp01(elapsed / duration));
-            SetRendererColor(r, Color.Lerp(from, to, t));
-            frameCount++;
-            yield return null;
-        }
-        SetRendererColor(r, to);
-
-        Debug.Log($"[FadeColorRoutine] 완료: {r.name} 프레임={frameCount} elapsed={elapsed:F3}s", this);
-    }
-
     // 런타임 머티리얼 인스턴스의 _EmissionColor를 직접 설정한다.
-    // EnsureRuntimeMaterials() 호출 이후에만 사용한다.
+    // EnsureRuntimeMaterials() 호출 이후에만 사용한다. 생성 시 캐시한 인스턴스에 직접 기록한다.
     private void SetRendererColor(Renderer r, Color color)
     {
-        if (r == null) return;
-        foreach (Material m in r.materials)
+        if (r == null || _runtimeMats == null) return;
+        Renderer[] targets = GetAllTargetRenderers();
+        for (int i = 0; i < targets.Length; i++)
         {
-            if (m == null) continue;
-            m.SetColor(EmissionColorID, color);
+            if (targets[i] != r || _runtimeMats[i] == null) continue;
+            foreach (Material m in _runtimeMats[i])
+                if (m != null) m.SetColor(EmissionColorID, color);
         }
     }
 
@@ -336,7 +399,47 @@ public class ElectricityClearEffect : MonoBehaviour
     private void HideDefaultEmission(Renderer r)
     {
         if (r == null) return;
+        if (_hideBlock == null) // Awake 이후 도메인 리로드 등으로 비어도 null 블록(=발광 숨김 해제)을 쓰지 않도록 방어
+        {
+            _hideBlock = new MaterialPropertyBlock();
+            _hideBlock.SetColor(EmissionColorID, Color.black);
+        }
         r.SetPropertyBlock(_hideBlock);
+    }
+
+    // ── 오디오 헬퍼 ──────────────────────────────────────────
+
+    // 표시등 점등 Beep을 PlayOneShot으로 한 번 재생한다.
+    // AudioSource.pitch를 먼저 설정하면 PlayOneShot이 해당 피치를 적용한다.
+    private void PlayBeep(float pitch)
+    {
+        if (beepAudioSource == null || indicatorBeepClip == null) return;
+        beepAudioSource.pitch = pitch;
+        beepAudioSource.PlayOneShot(indicatorBeepClip);
+    }
+
+    // Beep 재생 중인 소리를 정지한다 (시퀀스 재시작/복원 시).
+    private void StopBeep()
+    {
+        if (beepAudioSource != null && beepAudioSource.isPlaying)
+            beepAudioSource.Stop();
+    }
+
+    // 코일 Hum을 루프 재생한다. 이미 재생 중이면 중복 시작하지 않는다.
+    private void StartHum()
+    {
+        if (humAudioSource == null || energyHumClip == null) return;
+        if (humAudioSource.isPlaying) return;
+        humAudioSource.clip = energyHumClip;
+        humAudioSource.Play();
+    }
+
+    // 코일 Hum을 정지한다. 미리보기 복원 및 OnDestroy 시 호출.
+    // 실제 클리어 후에는 호출하지 않으므로 Hum이 계속 재생된다.
+    private void StopHum()
+    {
+        if (humAudioSource != null && humAudioSource.isPlaying)
+            humAudioSource.Stop();
     }
 
     // ── ContextMenu 테스트 ────────────────────────────────────
@@ -537,4 +640,41 @@ public class ElectricityClearEffect : MonoBehaviour
         ReleaseControl();
         Debug.Log("[DirectMatTest] 복원 완료 — 제어권 반환", this);
     }
+
+#if UNITY_EDITOR
+    // ── Edit 모드 볼륨 업데이트 ───────────────────────────────
+    // Inspector에서 컴포넌트 헤더 우클릭 → "볼륨 업데이트: Beep 1.0 / Hum 0.7"
+    // Setup 메뉴 재실행 없이 현재 씬의 AudioSource 볼륨을 즉시 반영한다.
+
+    [ContextMenu("볼륨 업데이트: Beep 1.0 / Hum 0.7")]
+    private void ApplyVolumeUpdate()
+    {
+        bool changed = false;
+
+        if (beepAudioSource != null)
+        {
+            beepAudioSource.volume = 1.0f;
+            UnityEditor.EditorUtility.SetDirty(beepAudioSource);
+            changed = true;
+        }
+        else
+            Debug.LogWarning("[ElectricityClearEffect] beepAudioSource가 null — Inspector 연결 확인", this);
+
+        if (humAudioSource != null)
+        {
+            humAudioSource.volume = 0.7f;
+            UnityEditor.EditorUtility.SetDirty(humAudioSource);
+            changed = true;
+        }
+        else
+            Debug.LogWarning("[ElectricityClearEffect] humAudioSource가 null — Inspector 연결 확인", this);
+
+        if (changed)
+        {
+            UnityEditor.SceneManagement.EditorSceneManager.MarkSceneDirty(gameObject.scene);
+            Debug.Log("[ElectricityClearEffect] 볼륨 업데이트 완료: Beep=1.0, Hum=0.7\n" +
+                      "씬을 저장(Ctrl+S)해야 다음 실행에도 유지됩니다.", this);
+        }
+    }
+#endif
 }
