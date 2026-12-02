@@ -12,6 +12,7 @@ using UnityEngine;
 ///
 /// 배치: EndingCore 루트. Leaves를 비워 두면 자식 중 <see cref="DefaultLeavesName"/>을 찾아 쓴다.
 /// </summary>
+[DefaultExecutionOrder(-900)]
 public class PlantCoreTreeGrow : MonoBehaviour
 {
     private const string DefaultLeavesName = "GenericTree_Leaves";
@@ -28,6 +29,19 @@ public class PlantCoreTreeGrow : MonoBehaviour
 
     [Tooltip("잎이 자라기 시작할 때 재생할 소리.")]
     [SerializeField] private AudioSource growAudio;
+
+    [Header("성장 효과음")]
+    [SerializeField] private AudioClip growClip;
+    [SerializeField, Range(0f, 1f)] private float audioVolume = .6f;
+    [SerializeField, Min(0f)] private float audioStartDelay;
+    [SerializeField, Min(0f)] private float clipStartTime;
+    [SerializeField, Min(0f)] private float audioFadeIn = .3f;
+    [SerializeField, Min(0f)] private float audioFadeOut = .8f;
+
+    private GreenhouseClearCutscene greenhouse;
+    private bool snapshotObserved, lateJoinComplete;
+    private bool audioActive, audioStarted, audioFromCutscene;
+    private double audioBeginsAt, audioEndsAt;
 
     [Header("잎")]
     [Tooltip("클리어 후 잎이 돋기 시작할 때까지의 뜸(초). 꽃·물 연출 뒤에 따라오게 둔다.")]
@@ -72,6 +86,7 @@ public class PlantCoreTreeGrow : MonoBehaviour
 
     private void Awake()
     {
+        greenhouse = FindFirstObjectByType<GreenhouseClearCutscene>();
         if (mission == null)
             mission = FindFirstObjectByType<ElectricityCoreMission>();
 
@@ -99,7 +114,76 @@ public class PlantCoreTreeGrow : MonoBehaviour
 
     private void OnEnable() => ElectricityCoreMission.Cleared += OnCleared;
 
-    private void OnDisable() => ElectricityCoreMission.Cleared -= OnCleared;
+    private void OnDisable()
+    {
+        ElectricityCoreMission.Cleared -= OnCleared;
+        StopAllCoroutines();
+        StopGrowthAudio();
+    }
+
+    // Observe the first valid snapshot before the mission's Update emits Cleared.
+    private void PollAudioSnapshot()
+    {
+        bool valid = mission != null && mission.IsSpawned && mission.Object != null && mission.Object.IsValid;
+        if (!valid) { snapshotObserved = false; lateJoinComplete = false; return; }
+        if (!snapshotObserved) { snapshotObserved = true; lateJoinComplete = mission.IsClear; }
+    }
+
+    private void Update()
+    {
+        PollAudioSnapshot();
+        if (!audioActive) return;
+        if (growAudio == null || !growAudio.isActiveAndEnabled ||
+            (audioFromCutscene && (greenhouse == null || !greenhouse.isActiveAndEnabled || !greenhouse.IsPlaying)))
+        { StopGrowthAudio(); return; }
+        double now = Time.timeAsDouble;
+        if (now >= audioEndsAt) { StopGrowthAudio(); return; }
+        if (now < audioBeginsAt) return;
+        if (!audioStarted)
+        {
+            audioStarted = true;
+            growAudio.Play();
+        }
+        float fadeIn = audioFadeIn > 0f ? Mathf.Clamp01((float)(now - audioBeginsAt) / audioFadeIn) : 1f;
+        float fadeOut = audioFadeOut > 0f ? Mathf.Clamp01((float)(audioEndsAt - now) / audioFadeOut) : 1f;
+        growAudio.volume = audioVolume * Mathf.Min(fadeIn, fadeOut);
+    }
+
+    private void BeginGrowthAudio(bool preview, bool fromCutscene, float duration)
+    {
+        StopGrowthAudio();
+        if (!isActiveAndEnabled) return;
+        PollAudioSnapshot();
+        if (fromCutscene && (greenhouse == null || !greenhouse.isActiveAndEnabled || !greenhouse.IsPlaying)) return;
+        if (fromCutscene && greenhouse.IsPreviewPlayback && !greenhouse.PlayAnimationsInPreview) return;
+        bool manualPreview = preview && (!fromCutscene || greenhouse.IsManualPreviewPlayback);
+        if (!manualPreview && lateJoinComplete) return;
+        if (growAudio == null || !growAudio.isActiveAndEnabled) return;
+        AudioClip selected = growClip != null ? growClip : growAudio.clip;
+        if (selected == null) return;
+        float offset = Mathf.Clamp(clipStartTime, 0f, Mathf.Max(0f, selected.length - .01f));
+        float available = (selected.length - offset) / Mathf.Max(.01f, Mathf.Abs(growAudio.pitch));
+        audioBeginsAt = Time.timeAsDouble + Mathf.Max(0f, audioStartDelay);
+        audioEndsAt = System.Math.Min(Time.timeAsDouble + duration, audioBeginsAt + available);
+        if (audioBeginsAt >= audioEndsAt) return;
+        growAudio.clip = selected;
+        growAudio.loop = false;
+        growAudio.volume = 0f;
+        growAudio.time = offset;
+        audioFromCutscene = fromCutscene;
+        audioActive = true;
+        // Start in the same frame as the visual effect when delay is zero.
+        Update();
+    }
+
+    private void StopGrowthAudio()
+    {
+        audioActive = false;
+        audioStarted = false;
+        if (growAudio == null) return;
+        growAudio.Stop();
+        growAudio.volume = audioVolume;
+    }
 
     private void Start()
     {
@@ -120,11 +204,11 @@ public class PlantCoreTreeGrow : MonoBehaviour
 
     private IEnumerator Grow()
     {
+        bool fromCutscene = greenhouse != null && greenhouse.IsPlaying;
         if (startDelay > 0f)
             yield return new WaitForSeconds(startDelay);
 
-        if (growAudio != null)
-            growAudio.Play();
+        BeginGrowthAudio(false, fromCutscene, growDuration);
 
         if (leaves != null)
         {
@@ -199,6 +283,7 @@ public class PlantCoreTreeGrow : MonoBehaviour
 
     private void ApplyFinalState()
     {
+        StopGrowthAudio();
         played = true;
 
         if (leaves == null) return;
@@ -216,6 +301,7 @@ public class PlantCoreTreeGrow : MonoBehaviour
         if (!RequirePlayMode()) return;
 
         StopAllCoroutines();
+        StopGrowthAudio();
         played = false;
 
         if (leaves != null)
@@ -231,6 +317,7 @@ public class PlantCoreTreeGrow : MonoBehaviour
         if (!RequirePlayMode()) return;
 
         StopAllCoroutines();
+        StopGrowthAudio();
         played = false;
         OnCleared();
     }
@@ -267,6 +354,7 @@ public class PlantCoreTreeGrow : MonoBehaviour
     public void PlayPreview()
     {
         StopAllCoroutines();
+        StopGrowthAudio();
         played = false;
 
         if (leaves != null) { SetScale(startScale); leaves.SetActive(false); }
@@ -280,6 +368,7 @@ public class PlantCoreTreeGrow : MonoBehaviour
     public void ResetForPreview()
     {
         StopAllCoroutines();
+        StopGrowthAudio();
         played = false;
 
         if (leaves != null) { SetScale(startScale); leaves.SetActive(false); }
@@ -289,7 +378,7 @@ public class PlantCoreTreeGrow : MonoBehaviour
     // Grown?.Invoke() 를 호출하지 않으므로 엔딩 컷씬이 트리거되지 않는다.
     private IEnumerator GrowPreview()
     {
-        if (growAudio != null) growAudio.Play();
+        BeginGrowthAudio(true, greenhouse != null && greenhouse.IsPlaying, growDuration);
 
         if (leaves != null)
         {
@@ -310,6 +399,7 @@ public class PlantCoreTreeGrow : MonoBehaviour
 
         SetScale(targetScale);
         if (leaves != null) leaves.SetActive(true);
+        StopGrowthAudio();
         // ← Grown?.Invoke() 없음 — 엔딩 억제
     }
 

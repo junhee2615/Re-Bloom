@@ -11,6 +11,7 @@ using UnityEngine;
 ///
 /// 배치: SeedToFlower(또는 그 상위) 어디든. Sprouts / Flowers만 연결하면 된다.
 /// </summary>
+[DefaultExecutionOrder(-900)]
 public class PlantCoreFlowerBloom : MonoBehaviour
 {
     [Header("연결")]
@@ -25,6 +26,19 @@ public class PlantCoreFlowerBloom : MonoBehaviour
 
     [Tooltip("꽃이 피기 시작할 때 재생할 소리.")]
     [SerializeField] private AudioSource bloomAudio;
+
+    [Header("성장 효과음")]
+    [SerializeField] private AudioClip bloomClip;
+    [SerializeField, Range(0f, 1f)] private float audioVolume = .5f;
+    [SerializeField, Min(0f)] private float audioStartDelay;
+    [SerializeField, Min(0f)] private float clipStartTime;
+    [SerializeField, Min(0f)] private float audioFadeIn = .1f;
+    [SerializeField, Min(0f)] private float audioFadeOut = .4f;
+
+    private GreenhouseClearCutscene greenhouse;
+    private bool snapshotObserved, lateJoinComplete;
+    private bool audioActive, audioStarted, audioFromCutscene;
+    private double audioBeginsAt, audioEndsAt;
 
     [Header("꽃")]
     [Tooltip("자라기 시작할 때의 배율. 0이면 아무것도 없는 데서 돋아난다.")]
@@ -51,6 +65,7 @@ public class PlantCoreFlowerBloom : MonoBehaviour
 
     private void Awake()
     {
+        greenhouse = FindFirstObjectByType<GreenhouseClearCutscene>();
         if (mission == null)
             mission = FindFirstObjectByType<ElectricityCoreMission>();
 
@@ -67,7 +82,76 @@ public class PlantCoreFlowerBloom : MonoBehaviour
 
     private void OnEnable() => ElectricityCoreMission.Cleared += OnCleared;
 
-    private void OnDisable() => ElectricityCoreMission.Cleared -= OnCleared;
+    private void OnDisable()
+    {
+        ElectricityCoreMission.Cleared -= OnCleared;
+        StopAllCoroutines();
+        StopGrowthAudio();
+    }
+
+    // Observe the first valid snapshot before the mission's Update emits Cleared.
+    private void PollAudioSnapshot()
+    {
+        bool valid = mission != null && mission.IsSpawned && mission.Object != null && mission.Object.IsValid;
+        if (!valid) { snapshotObserved = false; lateJoinComplete = false; return; }
+        if (!snapshotObserved) { snapshotObserved = true; lateJoinComplete = mission.IsClear; }
+    }
+
+    private void Update()
+    {
+        PollAudioSnapshot();
+        if (!audioActive) return;
+        if (bloomAudio == null || !bloomAudio.isActiveAndEnabled ||
+            (audioFromCutscene && (greenhouse == null || !greenhouse.isActiveAndEnabled || !greenhouse.IsPlaying)))
+        { StopGrowthAudio(); return; }
+        double now = Time.timeAsDouble;
+        if (now >= audioEndsAt) { StopGrowthAudio(); return; }
+        if (now < audioBeginsAt) return;
+        if (!audioStarted)
+        {
+            audioStarted = true;
+            bloomAudio.Play();
+        }
+        float fadeIn = audioFadeIn > 0f ? Mathf.Clamp01((float)(now - audioBeginsAt) / audioFadeIn) : 1f;
+        float fadeOut = audioFadeOut > 0f ? Mathf.Clamp01((float)(audioEndsAt - now) / audioFadeOut) : 1f;
+        bloomAudio.volume = audioVolume * Mathf.Min(fadeIn, fadeOut);
+    }
+
+    private void BeginGrowthAudio(bool preview, bool fromCutscene, float duration)
+    {
+        StopGrowthAudio();
+        if (!isActiveAndEnabled) return;
+        PollAudioSnapshot();
+        if (fromCutscene && (greenhouse == null || !greenhouse.isActiveAndEnabled || !greenhouse.IsPlaying)) return;
+        if (fromCutscene && greenhouse.IsPreviewPlayback && !greenhouse.PlayAnimationsInPreview) return;
+        bool manualPreview = preview && (!fromCutscene || greenhouse.IsManualPreviewPlayback);
+        if (!manualPreview && lateJoinComplete) return;
+        if (bloomAudio == null || !bloomAudio.isActiveAndEnabled) return;
+        AudioClip selected = bloomClip != null ? bloomClip : bloomAudio.clip;
+        if (selected == null) return;
+        float offset = Mathf.Clamp(clipStartTime, 0f, Mathf.Max(0f, selected.length - .01f));
+        float available = (selected.length - offset) / Mathf.Max(.01f, Mathf.Abs(bloomAudio.pitch));
+        audioBeginsAt = Time.timeAsDouble + Mathf.Max(0f, audioStartDelay);
+        audioEndsAt = audioBeginsAt + available;
+        if (audioBeginsAt >= audioEndsAt) return;
+        bloomAudio.clip = selected;
+        bloomAudio.loop = false;
+        bloomAudio.volume = 0f;
+        bloomAudio.time = offset;
+        audioFromCutscene = fromCutscene;
+        audioActive = true;
+        // Start in the same frame as the visual effect when delay is zero.
+        Update();
+    }
+
+    private void StopGrowthAudio()
+    {
+        audioActive = false;
+        audioStarted = false;
+        if (bloomAudio == null) return;
+        bloomAudio.Stop();
+        bloomAudio.volume = audioVolume;
+    }
 
     private void Start()
     {
@@ -87,10 +171,9 @@ public class PlantCoreFlowerBloom : MonoBehaviour
         StartCoroutine(Bloom());
     }
 
-    private IEnumerator Bloom()
+    private IEnumerator Bloom(bool preview = false)
     {
-        if (bloomAudio != null)
-            bloomAudio.Play();
+        BeginGrowthAudio(preview, greenhouse != null && greenhouse.IsPlaying, 0f);
 
         if (flowers != null)
         {
@@ -120,11 +203,12 @@ public class PlantCoreFlowerBloom : MonoBehaviour
             yield return null;
         }
 
-        ApplyFinalState();
+        ApplyFinalState(false);
     }
 
-    private void ApplyFinalState()
+    private void ApplyFinalState(bool stopAudio = true)
     {
+        if (stopAudio) StopGrowthAudio();
         played = true;
 
         if (flowers != null)
@@ -150,6 +234,7 @@ public class PlantCoreFlowerBloom : MonoBehaviour
         if (!RequirePlayMode()) return;
 
         StopAllCoroutines();
+        StopGrowthAudio();
         played = false;
 
         if (flowers != null)
@@ -171,6 +256,7 @@ public class PlantCoreFlowerBloom : MonoBehaviour
         if (!RequirePlayMode()) return;
 
         StopAllCoroutines();
+        StopGrowthAudio();
         played = false;
         OnCleared();
     }
@@ -206,6 +292,7 @@ public class PlantCoreFlowerBloom : MonoBehaviour
     public void PlayPreview()
     {
         StopAllCoroutines();
+        StopGrowthAudio();
         played = false;
 
         if (flowers != null) { SetScales(flowers, flowerBaseScales, startScale); flowers.SetActive(false); }
@@ -214,7 +301,7 @@ public class PlantCoreFlowerBloom : MonoBehaviour
         // OnCleared()를 경유하지 않는다.
         // OnCleared()는 GreenhouseClearCutscene.ControlsAnimations=true일 때 조기 반환하므로
         // 컷씬이 명시적으로 호출하는 미리보기 경로에서는 Bloom()을 직접 시작해야 한다.
-        StartCoroutine(Bloom());
+        StartCoroutine(Bloom(true));
     }
 
     /// <summary>
@@ -223,6 +310,7 @@ public class PlantCoreFlowerBloom : MonoBehaviour
     public void ResetForPreview()
     {
         StopAllCoroutines();
+        StopGrowthAudio();
         played = false;
 
         if (flowers != null) { SetScales(flowers, flowerBaseScales, startScale); flowers.SetActive(false); }

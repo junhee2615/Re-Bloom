@@ -92,6 +92,9 @@ public class GreenhouseClearCutscene : MonoBehaviour
     [Tooltip("미리보기에서도 복구 애니메이션을 재생한다. 끄면 카메라 이동만 확인할 수 있다.")]
     [SerializeField] private bool playAnimationsInPreview = true;
 
+    [Header("복구 BGM")]
+    [SerializeField] private Stage3RestoredBgm restoredBgm;
+
     [Header("연출 중 화면 정리")]
     [SerializeField] private bool disableResonance = true;
     [SerializeField] private bool disableBuiltinFog = true;
@@ -104,6 +107,15 @@ public class GreenhouseClearCutscene : MonoBehaviour
     [SerializeField] private bool isPlaying;
 
     public bool IsPlaying => isPlaying;
+
+    /// <summary>미리보기 카메라 경로인가. 에디터의 실제 클리어 대체 경로도 포함한다.</summary>
+    public bool IsPreviewPlayback => isPlaying && previewMode;
+
+    // Editor fallback for a real clear also uses previewMode; only explicit previews bypass the snapshot gate.
+    public bool IsManualPreviewPlayback => IsPreviewPlayback && !raiseFinished;
+
+    /// <summary>미리보기에서 복구 애니메이션을 재생하는 설정인가. 읽기 전용.</summary>
+    public bool PlayAnimationsInPreview => playAnimationsInPreview;
 
     /// <summary>클리어로 재생될 예정이거나 재생 중인가. 엔딩이 자기 시작을 미룰지 판단한다.</summary>
     public bool PlaysOnClear => playOnElectricityClear && isActiveAndEnabled;
@@ -154,6 +166,7 @@ public class GreenhouseClearCutscene : MonoBehaviour
 
     private void Awake()
     {
+        if (restoredBgm == null) restoredBgm = FindFirstObjectByType<Stage3RestoredBgm>();
         // playOnElectricityClear=true면 Cleared 이벤트 시 자동 재생 경로(ElectricityClearTrigger,
         // PlantCoreFlowerBloom, PlantCoreTreeGrow)를 억제하고 컷씬이 타이밍을 직접 제어한다.
         ControlsAnimations = playOnElectricityClear;
@@ -295,6 +308,9 @@ public class GreenhouseClearCutscene : MonoBehaviour
                 "ReBloom/Setup/Configure Greenhouse Clear Cutscene 메뉴를 실행하세요.", this);
 
         yield return FadeInRoutine(fadeDuration);
+
+        if ((!preview || playAnimationsInPreview) && restoredBgm != null)
+            restoredBgm.StartForGreenhouse(this, IsManualPreviewPlayback);
 
         // ElectricityShot FadeIn 완료 직후 활성화 연출 시작 (non-blocking — 카메라 후퇴와 동시 재생)
         if (electricityClearEffect != null)
@@ -442,6 +458,7 @@ public class GreenhouseClearCutscene : MonoBehaviour
             yield return FadeInRoutine(fadeDuration);
 
         isPlaying = false;
+        if (restoredBgm != null) restoredBgm.CompleteGreenhouse(this);
 
         if (raiseFinished)
         {
@@ -770,6 +787,7 @@ public class GreenhouseClearCutscene : MonoBehaviour
     {
         ElectricityCoreMission.Cleared -= OnElectricityCleared;
         StopAllCoroutines();
+        if (restoredBgm != null) restoredBgm.CancelGreenhouse(this);
 
         if (!isPlaying) return;
 
