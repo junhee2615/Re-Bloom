@@ -135,6 +135,12 @@ namespace ReBloom.Solar
 
         Vector3 cameraPushOffset;
 
+        // 컷씬(시설 + 이어지는 텔레포터 안내) 동안 상대 아바타를 계속 숨겨 둔다.
+        // 다른 컷씬(개별 패널 복구 등)이 중간에 끝나며 아바타를 다시 켜도 다음 프레임에 다시 끈다.
+        // 패널 수리는 피어마다 따로 판정돼 클라이언트에서만 복구 컷씬이 늦게 겹칠 수 있다.
+        bool holdRemoteAvatarsHidden;
+        float nextAvatarHideTime;
+
         bool hasPlayed;
         bool xrReady;
         bool lateJoinApplied;
@@ -237,6 +243,12 @@ namespace ReBloom.Solar
         {
             if (isPlaying && hasCurrentShot)
                 ApplyShotTransform();
+
+            if (holdRemoteAvatarsHidden && Time.unscaledTime >= nextAvatarHideTime)
+            {
+                nextAvatarHideTime = Time.unscaledTime + 0.1f;
+                SetRemoteAvatarsVisible(false);
+            }
         }
 
         // ============================================================
@@ -369,6 +381,7 @@ namespace ReBloom.Solar
             if (lockLocomotion && hardwareRig != null)
                 hardwareRig.SetLocomotionLocked(true);
             SetRemoteAvatarsVisible(false);
+            holdRemoteAvatarsHidden = hideRemoteAvatars;
             SetTutorialCanvasVisible(false);
 
             // --- 01. 전체 시설 조망 ---
@@ -435,6 +448,7 @@ namespace ReBloom.Solar
             }
 
             resonance.Restore();
+            holdRemoteAvatarsHidden = false;
             SetRemoteAvatarsVisible(true);
             SetTutorialCanvasVisible(true);
 
@@ -818,6 +832,7 @@ namespace ReBloom.Solar
             RestoreOriginalXRTransform();
             resonance.Restore();
 
+            holdRemoteAvatarsHidden = false;
             SetRemoteAvatarsVisible(true);
             SetTutorialCanvasVisible(true);
 
