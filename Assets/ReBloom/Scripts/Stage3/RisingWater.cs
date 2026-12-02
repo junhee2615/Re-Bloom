@@ -88,6 +88,29 @@ namespace ReBloom.Water
             running = StartCoroutine(Rise());
         }
 
+        /// <summary>
+        /// 최종 상태(대상 활성 + endY)만 즉시 적용한다. 이벤트·소리·컷씬은 건드리지 않는다.
+        /// 차오르는 중(시작 지연 포함)이면 아무것도 하지 않는다. 여러 번 불러도 같은 결과다.
+        /// Late Join / 엔딩 직전 복구용. 반환값: 최종 상태가 적용되어 있는가.
+        /// </summary>
+        public bool ApplyFinalState()
+        {
+            if (running != null) return false;
+
+            Transform t = Target;
+            if (t == null) return false;
+
+            hasPlayed = true;
+            if (!t.gameObject.activeSelf) t.gameObject.SetActive(true);
+
+            if (alsoActivate != null)
+                for (int i = 0; i < alsoActivate.Length; i++)
+                    if (alsoActivate[i] != null && !alsoActivate[i].activeSelf) alsoActivate[i].SetActive(true);
+
+            SetY(endY);
+            return true;
+        }
+
         /// <summary>다시 처음 상태로 (테스트용).</summary>
         public void ResetWater()
         {

@@ -44,7 +44,20 @@ public class TutorialMissionManager_3 : NetworkBehaviour
     [Networked]
     public NetworkBool IsDemo { get; set; }
 
+    /// <summary>물길 미션 완료의 영구 상태. Host 만 true 로 바꾸고 Late Join 클라이언트에 복제된다.</summary>
+    [Networked]
+    public NetworkBool RiverbedDone { get; set; }
+
     public static TutorialMissionManager_3 Instance { get; private set; }
+
+    /// <summary>물길 완료 영구 상태(스폰 전이면 false).</summary>
+    public static bool RiverbedStateComplete => Instance != null && Instance.IsReady && Instance.RiverbedDone;
+
+    // 물길 상태 복원: 스폰 시점의 값(Late Join 이면 true), 처음 true 로 본 시각, 복원 완료 여부
+    private bool riverInitialDone;
+    private bool riverReconciled;
+    private float riverSeenTime = -1f;
+    private const float RiverRpcGrace = 3f;
 
     // 전환음용: 마지막으로 본 IsDemo 값
     private bool demoObserved;
@@ -72,6 +85,7 @@ public class TutorialMissionManager_3 : NetworkBehaviour
     public override void Spawned()
     {
         Instance = this;
+        riverInitialDone = RiverbedDone;
 
         if (HasStateAuthority)
         {
@@ -104,6 +118,9 @@ public class TutorialMissionManager_3 : NetworkBehaviour
     {
         if (!HasStateAuthority)
             return;
+
+        if (riverbedCompleted && !RiverbedDone)
+            RiverbedDone = true;
 
         switch (CurrentTutorial)
         {
@@ -143,6 +160,8 @@ public class TutorialMissionManager_3 : NetworkBehaviour
         if (!demoObserved) { demoObserved = true; lastIsDemo = IsDemo; }
         else if (IsDemo != lastIsDemo) { lastIsDemo = IsDemo; DemoMode.PlayToggleSound(); }
 
+        ReconcileRiver();
+
         if (CurrentTutorial != lastTutorial)
         {
             lastTutorial = CurrentTutorial;
@@ -155,6 +174,30 @@ public class TutorialMissionManager_3 : NetworkBehaviour
     private void OnRiverbedComplete()
     {
         riverbedCompleted = true;
+
+        // Host 만 영구 상태를 기록한다(클라이언트는 쓰지 않는다)
+        if (IsReady && HasStateAuthority && !RiverbedDone)
+            RiverbedDone = true;
+    }
+
+    // 영구 상태가 true 인데 이 피어가 아직 클리어를 처리하지 않았다면 이벤트 없이 최종 상태로 맞춘다.
+    //  - 스폰 시점부터 true (Late Join): 즉시 복원.
+    //  - 도중에 true 로 바뀜: 정상 경로는 RPC → 이벤트 → 컷씬이 처리하므로 grace 동안 기다리고,
+    //    그래도 처리되지 않았을 때(RPC 유실)만 복원한다. 진행 중/대기 중인 상승 연출은 건드리지 않는다.
+    private void ReconcileRiver()
+    {
+        if (riverReconciled || !RiverbedDone)
+            return;
+
+        if (riverSeenTime < 0f)
+            riverSeenTime = Time.time;
+
+        if (!riverInitialDone && Time.time - riverSeenTime < RiverRpcGrace)
+            return;
+
+        // Instance 가 아직 없으면 false → 다음 프레임에 다시 시도
+        if (RiverbedMissionNet.ApplyRestoredCompletion(riverInitialDone))
+            riverReconciled = true;
     }
 
     // 스폰 전 / 디스폰 후에는 Object 가 없어 네트워크 프로퍼티 접근이 불가하다.

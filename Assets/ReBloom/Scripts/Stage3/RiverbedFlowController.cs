@@ -301,6 +301,14 @@ namespace ReBloom.Water
 
         void OnEnable()
         {
+            // 완료된 미션은 일반 재활성화로 되돌리지 않는다 (명시적 ResetMission 만 초기화)
+            if (completionHandled)
+            {
+                phase = Phase.Complete;
+                waveActive = false;
+                PushGlobals();
+                return;
+            }
             ResetMission();
         }
 
@@ -446,6 +454,7 @@ namespace ReBloom.Water
         public void ResetMission()
         {
             phase = Phase.Idle;
+            completionHandled = false;
             roundIndex = 0;
             successCount = 0;
             consecutiveFailures = 0;
@@ -471,6 +480,7 @@ namespace ReBloom.Water
 
         public void BeginNetworkMission()
         {
+            if (completionHandled) return;
             phase = Phase.Waiting;
             if (onMissionStarted != null) onMissionStarted.Invoke();
             if (logToConsole) Debug.Log("[Riverbed] network mission start");
@@ -478,6 +488,7 @@ namespace ReBloom.Water
 
         public void PlayNetworkWave(int index, bool isReal, float approachDuration)
         {
+            if (completionHandled) return;
             ResolveJudgmentDistance();
 
             waveIndex = index;
@@ -511,8 +522,31 @@ namespace ReBloom.Water
             if (onRoundCleared != null) onRoundCleared.Invoke(count);
         }
 
+        // 클리어가 이미 처리됐는가 (이벤트 경로 또는 상태 복원). 중복 RPC·중복 호출을 막는다.
+        bool completionHandled;
+        public bool CompletionHandled { get { return completionHandled; } }
+
+        /// <summary>
+        /// 이미 클리어된 세션에 늦게 들어온 경우 등: 이벤트 없이 완료 상태만 복원한다.
+        /// onMissionComplete 는 발행하지 않는다(컷씬/효과음/튜토리얼 재생 방지).
+        /// </summary>
+        public bool RestoreCompletedState()
+        {
+            if (completionHandled) return false;
+            completionHandled = true;
+            phase = Phase.Complete;
+            waveActive = false;
+            successCount = rounds != null ? rounds.Count : successCount;
+            roundIndex = Mathf.Max(0, (rounds != null ? rounds.Count : 1) - 1);
+            wetBaseline = Mathf.Max(wetBaseline, 0.7f);
+            wetActive = Mathf.Max(wetActive, wetBaseline);
+            return true;
+        }
+
         public void ApplyNetworkComplete()
         {
+            if (completionHandled) return;
+            completionHandled = true;
             phase = Phase.Complete;
             wetBaseline = Mathf.Max(wetBaseline, 0.7f);
             lastOutcomeText = "물길이 이어졌다";
@@ -826,6 +860,7 @@ namespace ReBloom.Water
                 else
                 {
                     phase = Phase.Complete;
+                    completionHandled = true;
                     wetBaseline = Mathf.Max(wetBaseline, 0.7f);
                     lastOutcomeText = "물길이 이어졌다";
                     if (onMissionComplete != null) onMissionComplete.Invoke();

@@ -513,6 +513,9 @@ public class Stage3EndingCutscene : MonoBehaviour
 
         onEndingStarted?.Invoke();
 
+        // 완료된 강이 최종 상태가 아니면 상태만 맞춘다(이벤트·컷씬 재생 없음)
+        ReBloom.Water.RiverbedMissionNet.RepairCompletedRiverForEnding();
+
         StartRestoredBgm();
         director.Play();
 

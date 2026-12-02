@@ -83,6 +83,22 @@ public class Stage3RiverCutscene : MonoBehaviour
 
     public bool IsPlaying => isPlaying;
 
+    /// <summary>
+    /// 이미 완료된 상태가 확인됐을 때(Late Join 스냅샷 / 엔딩 직전 복구) 쓰는 조용한 정리.
+    /// 아직 시작하지 않은 재생 요청(XR 대기 포함)을 소모해 이후 Play() 가 실행되지 않게 한다.
+    /// onShotStarted / onCutsceneFinished / 페이드 / 소리를 일절 발생시키지 않는다.
+    /// 실제로 재생 중이면 중단하지 않고 false 를 돌려준다.
+    /// </summary>
+    public bool ConsumeForCompletedState()
+    {
+        if (isPlaying)
+            return false;
+
+        pendingPlay = false;
+        hasPlayed = true;
+        return true;
+    }
+
 private IEnumerator Start()
     {
         // XR 카메라는 방 입장 후 생성되므로 기다린다

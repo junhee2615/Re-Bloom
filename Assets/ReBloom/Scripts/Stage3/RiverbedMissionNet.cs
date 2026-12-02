@@ -264,6 +264,62 @@ namespace ReBloom.Water
             if (Instance.controller != null) Instance.controller.ApplyNetworkComplete();
         }
 
+        // ---------------- 완료 상태 복원 (Late Join / 엔딩 직전 복구) ----------------
+
+        /// <summary>클리어가 이 피어에서 이미 처리됐는가(이벤트 경로 또는 복원).</summary>
+        public static bool IsCompletionHandled
+        {
+            get { return Instance != null && Instance.controller != null && Instance.controller.CompletionHandled; }
+        }
+
+        /// <summary>
+        /// 이미 클리어된 상태를 이벤트·컷씬 없이 즉시 복원한다. 이미 처리됐으면 아무것도 하지 않고 true.
+        /// Instance 가 아직 없으면 false (호출 측이 다시 시도한다).
+        /// </summary>
+        public static bool ApplyRestoredCompletion(bool lateSnapshot)
+        {
+            RiverbedMissionNet n = Instance;
+            if (n == null || n.controller == null || n.risingWater == null) return false;
+
+            // 정상 경로(이벤트 → 패널 지연 → 컷씬 → 상승)가 이미 시작됐으면 그대로 둔다
+            if (n.controller.CompletionHandled && !lateSnapshot) return true;
+
+            n.missionComplete = true;
+            n.missionStarted = true;
+            n.localStarted = true;
+            n.controller.RestoreCompletedState();
+
+            // 실제로 상승 중이면 건드리지 않는다
+            if (n.risingWater.IsPlaying) return true;
+            if (!n.risingWater.ApplyFinalState()) return false;   // 다음에 다시 시도
+
+            Stage3RiverCutscene cut = FindFirstObjectByType<Stage3RiverCutscene>();
+            if (cut != null) cut.ConsumeForCompletedState();
+
+            if (n.logToConsole) Debug.Log("[RiverbedNet] 완료 상태 복원 (이벤트/컷씬 없음)", n);
+            return true;
+        }
+
+        /// <summary>
+        /// 엔딩 director.Play 직전: 완료된 강이 최종 상태가 아니면 상태만 맞춘다(이벤트 없음).
+        /// 물 상승이 진행/대기 중이면 건드리지 않는다.
+        /// </summary>
+        public static void RepairCompletedRiverForEnding()
+        {
+            if (Instance == null || Instance.risingWater == null || Instance.controller == null) return;
+            if (Instance.risingWater.IsPlaying) return;
+
+            bool completed = Instance.controller.CompletionHandled
+                             || TutorialMissionManager_3.RiverbedStateComplete;
+            if (!completed) return;
+
+            // 실제로 재생 중인 컷씬은 중단하지 않는다. XR 대기 같은 미시작 요청은 무시하고 정리한다.
+            Stage3RiverCutscene cut = FindFirstObjectByType<Stage3RiverCutscene>();
+            if (cut != null && cut.IsPlaying) return;
+
+            ApplyRestoredCompletion(true);
+        }
+
         // 로컬 플레이어가 자기 기준으로 "맞췄다"고 판단했을 때 컨트롤러가 부른다
         public static void ReportLocalHit(int index)
         {
@@ -403,7 +459,18 @@ namespace ReBloom.Water
 
             missionComplete = true;
             localStarted = true;
-            controller.ApplyNetworkComplete();
+
+            if (HasSession && IsHost)
+            {
+                // 호스트는 실제 클리어와 같은 경로로 모든 피어에 전파한다(영구 상태 포함)
+                Broadcast_Complete();
+            }
+            else
+            {
+                if (HasSession)
+                    Debug.LogWarning("[RiverbedNet] 클라이언트에서 실행했습니다. 이 화면에만 적용됩니다. 호스트에서 실행하세요.", this);
+                controller.ApplyNetworkComplete();
+            }
         }
 #endif
 
