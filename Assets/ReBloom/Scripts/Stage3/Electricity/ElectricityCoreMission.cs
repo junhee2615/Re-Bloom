@@ -199,8 +199,13 @@ namespace ReBloom.Electricity
             else if ((Role)role == Role.ear) earPullTick = tick;
 
             if (logToConsole)
-                Debug.Log($"[전기코어] 당김 수신 — {(Role)role}, 경과={TickToTime(tick) - RunStartTime:F2}s, " +
-                          $"응집 창 안={clock.IsConvergedAt(TickToTime(tick) - RunStartTime)}", this);
+            {
+                double pullElapsed = TickToTime(tick) - RunStartTime;
+                Debug.Log($"[전기코어] 당김 수신 — {(Role)role}, 경과={pullElapsed:F2}s, " +
+                          $"응집 대비={clock.OffsetFromConvergence(pullElapsed):+0.00;-0.00}s " +
+                          $"(허용 −{clock.convergeWindow:F2} ~ +{clock.convergeWindow + clock.lateGrace:F2}), " +
+                          $"응집 창 안={clock.IsConvergedAt(pullElapsed)}", this);
+            }
 
             JudgeIfBothPulled();
         }
@@ -236,7 +241,8 @@ namespace ReBloom.Electricity
 
             if (logToConsole)
                 Debug.Log($"[전기코어] 판정 — 간격={gap:F3}s(창 {syncWindow}) 동시={together}, " +
-                          $"경과={elapsed:F2}s 응집={onBeat} → {(together && onBeat ? "성공" : "실패")}", this);
+                          $"경과={elapsed:F2}s 응집 대비={clock.OffsetFromConvergence(elapsed):+0.00;-0.00}s " +
+                          $"응집={onBeat} → {(together && onBeat ? "성공" : "실패")}", this);
 
             if (together && onBeat) SuccessCount++;
             else RPC_Failed();
