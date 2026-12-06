@@ -13,6 +13,7 @@ GameObject:
   - component: {fileID: 2311845001133537647}
   - component: {fileID: 6084971388843131451}
   - component: {fileID: 7527626587648715361}
+  - component: {fileID: 3220500657299430507}
   m_Layer: 8
   m_Name: BuildingToWaterfrontTeleporter
   m_TagString: Untagged
@@ -972,6 +973,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::BuildingToWaterfrontT
   requiredMission: {fileID: 0}
+  requiredWaterfrontCutscene: {fileID: 0}
   boardingZone: {fileID: 2311845001133537647}
   verticalTolerance: 2
   waterfrontSpawnPoint: {fileID: 0}
@@ -980,6 +982,31 @@ MonoBehaviour:
   glassDoor: {fileID: 0}
   doorRotateAngle: 100
   doorRotateDuration: 1.5
+  teleportAudio: {fileID: 0}
+  playEndingInDemo: 0
+  demoEndingDelay: 3
+--- !u!64 &3220500657299430507
+MeshCollider:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2948861707242394953}
+  m_Material: {fileID: 0}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_LayerOverridePriority: 0
+  m_IsTrigger: 0
+  m_ProvidesContacts: 0
+  m_Enabled: 1
+  serializedVersion: 5
+  m_Convex: 0
+  m_CookingOptions: 30
+  m_Mesh: {fileID: 6715851493680482201, guid: b287b32505d6b2e4484eb13d59022130, type: 3}
 --- !u!1 &5529538935365777171
 GameObject:
   m_ObjectHideFlags: 0
