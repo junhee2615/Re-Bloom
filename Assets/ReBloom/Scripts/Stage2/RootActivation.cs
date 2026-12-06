@@ -36,6 +36,7 @@ public class RootActivation : MonoBehaviour
 
     // StartButton을 눌러 미션이 실제로 시작됐는지
     private bool missionStarted;
+    public bool MissionStarted => missionStarted;
 
     // 네트워크 시퀀스에서 이 뿌리의 순서 인덱스 (RootMissionManager.AttachNet에서 설정)
     public int MissionIndex { get; private set; }
@@ -98,7 +99,7 @@ public class RootActivation : MonoBehaviour
 public void OnStartButtonPressed()
     {
         // 이 뿌리 차례가 아니거나 이미 시작했으면 무시 (중복 입력 방지)
-        if (!IsRunning || missionStarted)
+        if (!IsRunning || missionStarted || (missionManager != null && !missionManager.CanStartRootMission))
             return;
 
         // 역할 제한: 이 미션을 할 수 없는 역할의 플레이어가 누르면 무시
@@ -158,6 +159,7 @@ public void CompleteActivation()
 // 오프라인(단독) 로컬 미션 시작
     private void StartMissionLocal()
     {
+        if (mission == null) return;
         missionStarted = true;
 
         if (startButton != null) startButton.SetActive(false);
@@ -182,7 +184,9 @@ public void CompleteActivation()
     // 입력/판정 제한은 미션 스크립트 내부에서 역할로 거르고, 결과는 RootMissionNet이 중계한다.
     public void NetStartLocal()
     {
+        if (missionManager != null && !missionManager.CanStartRootMission) return;
         if (missionStarted) return;
+        if (mission == null) return;
         missionStarted = true;
 
         if (startButton != null) startButton.SetActive(false);

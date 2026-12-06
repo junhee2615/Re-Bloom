@@ -79,7 +79,11 @@ public class MissionOutlineHighlighter_2 : MonoBehaviour
         foreach (var outline in outlines)
         {
             if (outline != null)
-                outline.enabled = on;
+            {
+                // 발견한 그루터기는 LivingRoot가 전용 지속 발광을 관리한다.
+                LivingRoot root = outline.GetComponent<LivingRoot>();
+                outline.enabled = on && (root == null || !root.IsFound);
+            }
         }
     }
 }

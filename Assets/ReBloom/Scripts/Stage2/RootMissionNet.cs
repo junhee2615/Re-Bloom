@@ -23,6 +23,12 @@ public class RootMissionNet : NetworkBehaviour
 
     /// <summary>현재 활성화 중인 뿌리 인덱스. -1 = 아직 활성화 단계 전, count 이상 = 전체 완료.</summary>
     [Networked] public int ActiveIndex { get; set; }
+    [Networked] public int StartedMask { get; set; }
+    public bool HasStarted(int index) => Ready && (StartedMask & (1 << index)) != 0;
+    [Networked] public int FoundMask { get; set; }
+    private int appliedFoundMask;
+    private readonly HashSet<PlayerRef> guidancePending = new HashSet<PlayerRef>();
+    private bool guidanceRequested;
 
     // 마지막으로 로컬에 반영한 인덱스 (변화 감지용)
     private int appliedIndex = -999;
@@ -40,7 +46,9 @@ public class RootMissionNet : NetworkBehaviour
 
         // 권한자는 활성화 단계 전 상태(-1)로 초기화. 클라이언트는 복제된 값을 받는다.
         if (HasStateAuthority) ActiveIndex = -1;
-
+        appliedFoundMask = FoundMask;
+        if (manager != null) manager.ApplyFoundSnapshot(FoundMask);
+        if ((FoundMask & 7) == 7 && !HasStateAuthority) ReportGuidanceComplete();
         appliedIndex = -999;
     }
 
@@ -52,12 +60,24 @@ public class RootMissionNet : NetworkBehaviour
     public override void Render()
     {
         if (!Ready) return;
+        int added = FoundMask & ~appliedFoundMask;
+        appliedFoundMask = FoundMask;
+        for (int i = 0; i < 3; i++)
+            if ((added & (1 << i)) != 0 && manager != null) manager.NetRootFound(i);
+        if ((FoundMask & 7) == 7 && manager != null) manager.NetFindComplete();
+        if (HasStateAuthority && guidanceRequested && ActiveIndex < 0)
+        {
+            var connected = new HashSet<PlayerRef>(Runner.ActivePlayers);
+            guidancePending.RemoveWhere(p => !connected.Contains(p));
+            if (guidancePending.Count == 0) AuthorityBeginSequence();
+        }
         if (ActiveIndex != appliedIndex)
         {
             int prev = appliedIndex;
             appliedIndex = ActiveIndex;
             if (manager != null) manager.NetApplyIndex(prev, ActiveIndex);
         }
+        if (manager != null && ActiveIndex >= 0 && HasStarted(ActiveIndex)) manager.NetStartMission(ActiveIndex);
     }
 
     // ---------------------------------------------------------------- 시퀀스
@@ -66,6 +86,7 @@ public class RootMissionNet : NetworkBehaviour
     public void AuthorityBeginSequence()
     {
         if (!Ready || !HasStateAuthority) return;
+        if ((FoundMask & 7) != 7 || !guidanceRequested || guidancePending.Count != 0) return;
         if (ActiveIndex < 0) ActiveIndex = 0;
     }
 
@@ -74,7 +95,7 @@ public class RootMissionNet : NetworkBehaviour
     public bool NotifyRootFound(int index)
     {
         if (!Ready) return false;
-        if (HasStateAuthority) RPC_RootFoundAll(index);
+        if (HasStateAuthority) AuthorityRootFound(index);
         else RPC_RootFound(index);
         return true;
     }
@@ -82,27 +103,42 @@ public class RootMissionNet : NetworkBehaviour
     [Rpc(RpcSources.All, RpcTargets.StateAuthority)]
     private void RPC_RootFound(int index, RpcInfo info = default)
     {
+        AuthorityRootFound(index);
+    }
+
+    private void AuthorityRootFound(int index)
+    {
+        if (!HasStateAuthority || index < 0 || index >= 3 || ActiveIndex >= 0) return;
+        int bit = 1 << index;
+        if ((FoundMask & bit) != 0) return;
+        FoundMask |= bit;
         RPC_RootFoundAll(index);
+        if ((FoundMask & 7) == 7 && !guidanceRequested)
+        {
+            guidanceRequested = true;
+            guidancePending.Clear();
+            foreach (PlayerRef player in Runner.ActivePlayers) guidancePending.Add(player);
+            RPC_FindCompleteAll();
+        }
+    }
+
+    public void ReportGuidanceComplete()
+    {
+        if (!Ready) return;
+        if (HasStateAuthority) guidancePending.Remove(Runner.LocalPlayer);
+        else RPC_GuidanceComplete();
+    }
+
+    [Rpc(RpcSources.All, RpcTargets.StateAuthority)]
+    private void RPC_GuidanceComplete(RpcInfo info = default)
+    {
+        if (guidanceRequested) guidancePending.Remove(info.Source);
     }
 
     [Rpc(RpcSources.StateAuthority, RpcTargets.All)]
     private void RPC_RootFoundAll(int index)
     {
         if (manager != null) manager.NetRootFound(index);
-    }
-
-// 발견 완료 알림: 아무 기기나 먼저 세 뿌리를 다 찾으면 모두에게 전파해 함께 전환을 시작한다.
-    public void NotifyFindComplete()
-    {
-        if (!Ready) return;
-        if (HasStateAuthority) RPC_FindCompleteAll();
-        else RPC_FindComplete();
-    }
-
-    [Rpc(RpcSources.All, RpcTargets.StateAuthority)]
-    private void RPC_FindComplete(RpcInfo info = default)
-    {
-        RPC_FindCompleteAll();
     }
 
     [Rpc(RpcSources.StateAuthority, RpcTargets.All)]
@@ -139,13 +175,16 @@ public class RootMissionNet : NetworkBehaviour
     public void RequestStart(int index)
     {
         if (!Ready) return;
-        if (HasStateAuthority) RPC_StartAll(index);
+        if (index != ActiveIndex || index < 0 || manager == null || !manager.CanStartRootMission) return;
+        if (HasStateAuthority) { StartedMask |= 1 << index; RPC_StartAll(index); }
         else RPC_RequestStart(index);
     }
 
     [Rpc(RpcSources.All, RpcTargets.StateAuthority)]
     private void RPC_RequestStart(int index, RpcInfo info = default)
     {
+        if (index != ActiveIndex || index < 0 || manager == null || !manager.CanStartRootMission) return;
+        StartedMask |= 1 << index;
         RPC_StartAll(index);
     }
 

@@ -15,8 +15,12 @@ public class RootMissionManager : MonoBehaviour
     private int currentActivationIndex = -1;
 
     [Header("전환 딜레이")]
-    [Tooltip("마지막 뿌리를 찾은 뒤 활성화 미션으로 넘어가기까지 대기(초)")]
-    [SerializeField] private float activationDelay = 3f;
+    [SerializeField] private RootDiscoveryCutscene discoveryCutscene;
+    [SerializeField, Min(0f)] private float guidanceStartDelay = 0.8f;
+    private bool guidanceComplete;
+    public RootActivation FirstActivationRoot => activationRoots.Count > 0 ? activationRoots[0] : null;
+    public bool FirstRootGuideReady => guidanceComplete && currentState == RootMissionState.ActivateRoots;
+    public bool CanStartRootMission => guidanceComplete && currentState == RootMissionState.ActivateRoots;
     [Tooltip("세 뿌리를 모두 찾은 뒤 발견 표시(FoundCircle)를 끄기까지 대기(초)")]
     [SerializeField] private float foundEffectHideDelay = 5f;
     private bool activationStarted;
@@ -48,6 +52,7 @@ public class RootMissionManager : MonoBehaviour
     /// <summary>네트워크: ActiveIndex가 바뀔 때 모든 머신에서 호출되어 시퀀스를 갱신.</summary>
     public void NetApplyIndex(int prev, int cur)
     {
+        if (cur < 0) return;
         currentState = (cur >= activationRoots.Count)
             ? RootMissionState.Completed
             : RootMissionState.ActivateRoots;
@@ -57,7 +62,7 @@ public class RootMissionManager : MonoBehaviour
             activationRoots[prev].NetComplete();
 
         // 현재 뿌리 활성화 안내
-        if (cur >= 0 && cur < activationRoots.Count && activationRoots[cur] != null)
+        if (guidanceComplete && cur >= 0 && cur < activationRoots.Count && activationRoots[cur] != null)
             activationRoots[cur].BeginActivation();
 
         if (cur >= activationRoots.Count)
@@ -70,6 +75,7 @@ public class RootMissionManager : MonoBehaviour
     /// <summary>네트워크: RPC_StartAll이 모든 머신에서 해당 뿌리 미션을 시작시킬 때.</summary>
     public void NetStartMission(int index)
     {
+        if (!CanStartRootMission) return;
         if (index < 0 || index >= activationRoots.Count) return;
         if (activationRoots[index] != null)
             activationRoots[index].NetStartLocal();
@@ -77,6 +83,23 @@ public class RootMissionManager : MonoBehaviour
 
 
     public int FoundCount => foundRoots.Count;
+
+    public void ApplyFoundSnapshot(int mask)
+    {
+        for (int i = 0; i < activationRoots.Count; i++)
+        {
+            if ((mask & (1 << i)) == 0 || activationRoots[i] == null) continue;
+            LivingRoot root = activationRoots[i].GetComponent<LivingRoot>();
+            if (root == null) continue;
+            if (!foundRoots.Contains(root)) foundRoots.Add(root);
+            root.RestoreFound();
+        }
+        if ((mask & 7) == 7)
+        {
+            activationStarted = findNotified = guidanceComplete = true;
+            foreach (LivingRoot root in foundRoots) root.enabled = false;
+        }
+    }
 
     // 첫 번째 미션 : 뿌리 찾기
     // LivingRoot 가 로컬에서 발견을 감지했을 때(ear 가 손을 댔을 때) 호출한다.
@@ -152,12 +175,11 @@ public class RootMissionManager : MonoBehaviour
             {
                 // 네트워크: 아무 기기나 먼저 다 찾으면 모두에게 알려 함께 전환 시작
                 findNotified = true;
-                net.NotifyFindComplete();
             }
             else
             {
                 activationStarted = true;
-                Debug.Log($"첫 번째 미션 완료! {activationDelay}초 뒤 활성화 미션으로 전환");
+                Debug.Log("뿌리 찾기 완료. 마지막 체크 표시 후 패널 안내 컷씬을 재생합니다.");
                 StartCoroutine(DelayedActivation());
             }
         }
@@ -169,7 +191,7 @@ public class RootMissionManager : MonoBehaviour
         if (activationStarted)
             return;
         activationStarted = true;
-        Debug.Log($"첫 번째 미션 완료(네트워크)! {activationDelay}초 뒤 활성화 미션으로 전환");
+        Debug.Log("뿌리 찾기 완료(네트워크). 각 클라이언트의 패널 안내 완료를 기다립니다.");
         StartCoroutine(DelayedActivation());
     }
 
@@ -180,12 +202,21 @@ private IEnumerator DelayedActivation()
         // 대기 동안 LivingRoot는 켜져 있어 마지막 뿌리 진동을 계속 느낌 수 있다.
         // 튜토리얼 진행 알림: 찾기 미션 완료 (TutorialMissionManager_2가 구독)
         // activationStarted 래치 넭분에 오프라인·네트워크 경로 모두에서 정확히 1회만 호출된다.
+        // 마지막 체크가 실제로 표시된 뒤 안내 컷씬을 시작한다.
+        bool waiting = true;
+        while (waiting)
+        {
+            waiting = FoundCount < 3;
+            foreach (LivingRoot root in foundRoots)
+                if (root != null && !root.DiscoveryFeedbackReady) waiting = true;
+            if (waiting) yield return null;
+        }
+        yield return new WaitForSeconds(guidanceStartDelay);
+        if (discoveryCutscene != null && discoveryCutscene.isActiveAndEnabled)
+            yield return discoveryCutscene.Play();
+        guidanceComplete = true;
         RootsFound?.Invoke();
-
-        // 발견 표시(FoundCircle)는 활성화 전환과 별개로 foundEffectHideDelay 뒤에 한꺼번에 끈다.
         StartCoroutine(HideFoundEffectsAfterDelay());
-
-        yield return new WaitForSeconds(activationDelay);
 
         // 찾기 미션 종료 → LivingRoot(찾기용) 비활성화 (이후 계속 꺼 둔다)
         foreach (LivingRoot found in foundRoots)
@@ -209,7 +240,11 @@ private IEnumerator DelayedActivation()
 
         // 네트워크 연결 시: 권한자(Host)가 시퀀스를 시작하고 모든 머신이 ActiveIndex를 따른다.
         if (net != null)
-            net.AuthorityBeginSequence();
+        {
+            net.ReportGuidanceComplete();
+            // Authority may already have advanced while this peer's final fade was finishing.
+            if (net.ActiveIndex >= 0) NetApplyIndex(-1, net.ActiveIndex);
+        }
         else
             StartActivationSequence();
     }
@@ -285,6 +320,12 @@ private IEnumerator DelayedActivation()
 
         allActivatedNotified = true;
         AllRootsActivated?.Invoke();
+    }
+
+    private void OnDisable()
+    {
+        if (discoveryCutscene != null && discoveryCutscene.IsPlaying)
+            discoveryCutscene.Cancel();
     }
 
     // 도메인 리로드 비활성화 환경 대비: 재생 세션 시작 전 정적 이벤트 리셋

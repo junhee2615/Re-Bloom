@@ -29,6 +29,21 @@ public class LivingRoot : MonoBehaviour
     private RootFoundMarker foundMarker;
     private Coroutine markerRoutine;
 
+    [Header("발견 성공 연출")]
+    [SerializeField] private AudioSource foundAudioSource;
+    [SerializeField] private AudioClip foundSuccessClip;
+    [SerializeField, Range(0f, 1f)] private float foundSuccessVolume = 0.7f;
+    [Tooltip("몸체와 노출된 뿌리 메시만 지정. 기존 미션 안내 Outline과 별도로 관리합니다.")]
+    [SerializeField] private Outline[] foundOutlines;
+    [SerializeField] private StumpEmissionOutline emissionOutline;
+    [SerializeField, ColorUsage(false, true)] private Color foundColor = new Color(0.55f, 1f, 0.08f);
+    [SerializeField, Min(0f)] private float sustainedIntensity = 1.5f;
+    [SerializeField, Min(0f)] private float emphasisIntensity = 5f;
+    [SerializeField, Range(0f, 10f)] private float foundOutlineWidth = 3f;
+    [SerializeField, Min(0f)] private float emphasisDuration = 0.5f;
+    private bool feedbackShown;
+    public bool DiscoveryFeedbackReady => feedbackShown;
+
     public bool IsFound { get; private set; }
 
     private float timer;
@@ -37,6 +52,7 @@ public class LivingRoot : MonoBehaviour
 
     private void Awake()
     {
+        SetDiscoveryGlow(false, sustainedIntensity);
         if (foundEffect != null)
             foundEffect.SetActive(false);
 
@@ -121,6 +137,55 @@ private void OnTriggerStay(Collider other)
         markerRoutine = StartCoroutine(ShowMarkerAfterDelay());
     }
 
+    // 초기 동기화에서는 과거의 체크 애니메이션/음/강조를 재생하지 않는다.
+    public void RestoreFound()
+    {
+        if (markerRoutine != null) StopCoroutine(markerRoutine);
+        markerRoutine = null;
+        IsFound = reported = feedbackShown = true;
+        SetHintCircle(false);
+        SetDiscoveryGlow(true, sustainedIntensity);
+    }
+
+    private void SetDiscoveryGlow(bool visible, float intensity)
+    {
+        if (visible)
+        {
+            Outline guide = GetComponent<Outline>();
+            if (guide != null) guide.enabled = false;
+        }
+        if (foundOutlines == null) return;
+        foreach (Outline outline in foundOutlines)
+        {
+            if (outline == null) continue;
+            outline.OutlineMode = Outline.Mode.OutlineVisible;
+            Color hdr = foundColor * intensity;
+            hdr.a = 1f;
+            outline.OutlineColor = hdr;
+            outline.OutlineWidth = foundOutlineWidth;
+            outline.enabled = emissionOutline == null && visible;
+        }
+        if (emissionOutline != null)
+        {
+            Color hdr = foundColor * intensity;
+            hdr.a = 1f;
+            emissionOutline.Apply(visible, hdr, foundOutlineWidth);
+        }
+    }
+
+    private IEnumerator EmphasizeDiscovery()
+    {
+        float elapsed = 0f;
+        while (elapsed < emphasisDuration)
+        {
+            SetDiscoveryGlow(true, Mathf.Lerp(emphasisIntensity, sustainedIntensity,
+                emphasisDuration > 0f ? elapsed / emphasisDuration : 1f));
+            elapsed += Time.deltaTime;
+            yield return null;
+        }
+        SetDiscoveryGlow(true, sustainedIntensity);
+    }
+
     /// <summary>찾기 미션이 끝나면 발견 표시를 끈다.</summary>
     public void HideFoundEffect()
     {
@@ -139,6 +204,13 @@ private void OnTriggerStay(Collider other)
             yield return new WaitForSeconds(foundMarkerDelay);
         markerRoutine = null;
         SetFoundMarker(true);
+        if (!feedbackShown)
+        {
+            feedbackShown = true;
+            if (foundAudioSource != null && foundSuccessClip != null)
+                foundAudioSource.PlayOneShot(foundSuccessClip, foundSuccessVolume);
+            StartCoroutine(EmphasizeDiscovery());
+        }
     }
 
     private void SetHintCircle(bool visible)
