@@ -4,6 +4,7 @@ using UnityEngine;
 public sealed class RootMissionSparkle : MonoBehaviour
 {
     [SerializeField] private RootMissionManager manager;
+    [SerializeField, Min(0)] private int activationIndex;
     [SerializeField] private RootDiscoveryCutscene cutscene;
     [SerializeField] private ParticleSystem particles;
     [SerializeField] private Color color = new Color(.25f, .9f, .12f, .8f);
@@ -25,26 +26,30 @@ public sealed class RootMissionSparkle : MonoBehaviour
 
     private void OnEnable()
     {
-        if (cutscene != null) cutscene.TravelFinished += Reveal;
+        if (activationIndex == 0 && cutscene != null) cutscene.TravelFinished += Reveal;
     }
 
     private void OnDisable()
     {
-        if (cutscene != null) cutscene.TravelFinished -= Reveal;
+        if (activationIndex == 0 && cutscene != null) cutscene.TravelFinished -= Reveal;
         SetEmission(false);
     }
 
-    public void Reveal() { revealed = true; Refresh(); }
+    public void Reveal() { if (activationIndex == 0) revealed = true; Refresh(); }
 
     private void Update() => Refresh();
 
     private void Refresh()
     {
-        if (manager == null || manager.FirstActivationRoot == null) { SetEmission(false); return; }
-        RootActivation root = manager.FirstActivationRoot;
+        RootActivation root = manager != null ? manager.GetActivationRoot(activationIndex) : null;
+        if (root == null) { SetEmission(false); return; }
+        RootMissionNet net = RootMissionNet.Instance;
         bool started = root.MissionStarted || root.IsActivated ||
-            (RootMissionNet.Instance != null && (RootMissionNet.Instance.HasStarted(0) || RootMissionNet.Instance.ActiveIndex > 0));
-        SetEmission((revealed || manager.FirstRootGuideReady) && !started);
+            (net != null && (net.HasStarted(activationIndex) || net.ActiveIndex > activationIndex));
+        bool ready = activationIndex == 0
+            ? revealed || manager.FirstRootGuideReady
+            : manager.CanStartRootMission && root.IsRunning && (net == null || net.ActiveIndex == activationIndex);
+        SetEmission(ready && !started);
     }
 
     private void SetEmission(bool value)

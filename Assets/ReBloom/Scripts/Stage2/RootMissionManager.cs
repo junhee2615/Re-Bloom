@@ -19,6 +19,8 @@ public class RootMissionManager : MonoBehaviour
     [SerializeField, Min(0f)] private float guidanceStartDelay = 0.8f;
     private bool guidanceComplete;
     public RootActivation FirstActivationRoot => activationRoots.Count > 0 ? activationRoots[0] : null;
+    public RootActivation GetActivationRoot(int index) =>
+        index >= 0 && index < activationRoots.Count ? activationRoots[index] : null;
     public bool FirstRootGuideReady => guidanceComplete && currentState == RootMissionState.ActivateRoots;
     public bool CanStartRootMission => guidanceComplete && currentState == RootMissionState.ActivateRoots;
     [Tooltip("세 뿌리를 모두 찾은 뒤 발견 표시(FoundCircle)를 끄기까지 대기(초)")]
