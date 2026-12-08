@@ -6188,7 +6188,7 @@ Transform:
   m_GameObject: {fileID: 462404572}
   serializedVersion: 2
   m_LocalRotation: {x: -0, y: -0, z: -0, w: 1}
-  m_LocalPosition: {x: 16.45, y: -58.365, z: 13.02}
+  m_LocalPosition: {x: 42.62, y: -58.365, z: 20.17}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -28898,6 +28898,60 @@ Transform:
   m_Children: []
   m_Father: {fileID: 1774399219}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!1 &1990000001
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 1990000002}
+  - component: {fileID: 1990000003}
+  m_Layer: 0
+  m_Name: Stage3_WaterfrontArrivalHint
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &1990000002
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1990000001}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &1990000003
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1990000001}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 8a4f2c6d1e7b4930a5c8f2b9d6e13a74, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::Stage3WaterfrontArrivalHint
+  arrivalPoint: {fileID: 462404573}
+  exitDistance: 1.5
+  fontAsset: {fileID: 11400000, guid: e67f84a0e0536f34d954787489c839fa, type: 2}
+  subtitleText: "\uAC1C\uCC9C \uCABD\uC5D0 \uBC1C\uD310\uC774 \uC788\uB294 \uAC83
+    \uAC19\uC740\uB370..?\n\uACC4\uB2E8\uC744 \uC774\uC6A9\uD574\uC11C \uBC11\uC73C\uB85C
+    \uB0B4\uB824\uAC00\uBCF4\uC790!"
+  subtitleDistance: 1.5
+  subtitleFontSize: 4
+  subtitleSeconds: 5
+  subtitleFadeSeconds: 1
 --- !u!1 &1991781648
 GameObject:
   m_ObjectHideFlags: 0
@@ -31882,6 +31936,14 @@ PrefabInstance:
     serializedVersion: 3
     m_TransformParent: {fileID: 0}
     m_Modifications:
+    - target: {fileID: 296259375900537959, guid: cf0ffc56e791f1142b261479743aa1fb, type: 3}
+      propertyPath: m_LocalPosition.x
+      value: 26.169998
+      objectReference: {fileID: 0}
+    - target: {fileID: 296259375900537959, guid: cf0ffc56e791f1142b261479743aa1fb, type: 3}
+      propertyPath: m_LocalPosition.z
+      value: -25.390001
+      objectReference: {fileID: 0}
     - target: {fileID: 356440693564605689, guid: cf0ffc56e791f1142b261479743aa1fb, type: 3}
       propertyPath: m_IsActive
       value: 1
@@ -32736,6 +32798,7 @@ MonoBehaviour:
 SceneRoots:
   m_ObjectHideFlags: 0
   m_Roots:
+  - {fileID: 1990000002}
   - {fileID: 1373043207}
   - {fileID: 3846063778224516753}
   - {fileID: 1740867299}
