@@ -2499,6 +2499,9 @@ PrefabInstance:
       insertIndex: -1
       addedObject: {fileID: 1645341418}
     m_AddedComponents:
+    - targetCorrespondingSourceObject: {fileID: 1076717472749852548, guid: 85b7efba26beb944ca7959fd33451d50, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 1030606904}
     - targetCorrespondingSourceObject: {fileID: 6439224585619329141, guid: 85b7efba26beb944ca7959fd33451d50, type: 3}
       insertIndex: -1
       addedObject: {fileID: 2105062645}
@@ -2531,7 +2534,7 @@ MonoBehaviour:
   m_CorrespondingSourceObject: {fileID: -4060599768809639524, guid: 85b7efba26beb944ca7959fd33451d50, type: 3}
   m_PrefabInstance: {fileID: 516575466}
   m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 0}
+  m_GameObject: {fileID: 1030606903}
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 5fea29bb7c508c244a1f805a5fd3fc4d, type: 3}
@@ -3653,6 +3656,24 @@ Transform:
   m_Children: []
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!1 &1030606903 stripped
+GameObject:
+  m_CorrespondingSourceObject: {fileID: 1076717472749852548, guid: 85b7efba26beb944ca7959fd33451d50, type: 3}
+  m_PrefabInstance: {fileID: 516575466}
+  m_PrefabAsset: {fileID: 0}
+--- !u!114 &1030606904
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1030606903}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 51a33503def3bc7438ecfa80199f6e6e, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::FootstepSurface
+  surfaceType: 1
 --- !u!1001 &1042811737
 PrefabInstance:
   m_ObjectHideFlags: 0

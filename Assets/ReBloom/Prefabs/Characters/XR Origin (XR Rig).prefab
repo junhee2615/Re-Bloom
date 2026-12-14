@@ -2737,6 +2737,7 @@ GameObject:
   - component: {fileID: 8153672049116923499}
   - component: {fileID: 2563161717983343664}
   - component: {fileID: 6814251720089939050}
+  - component: {fileID: 2356457345021513751}
   m_Layer: 2
   m_Name: XR Origin (XR Rig)
   m_TagString: Untagged
@@ -2915,9 +2916,50 @@ MonoBehaviour:
   - {fileID: 8300000, guid: c89292ce9d6bebe4b92e6a58d5cdb14d, type: 3}
   - {fileID: 8300000, guid: 2f21776e20a85634d9da1c506390e45e, type: 3}
   - {fileID: 8300000, guid: 890810d8208441444aad855f524a8818, type: 3}
+  hardClips:
+  - {fileID: 8300000, guid: 45e02975f482f7b4c99beed0c7264472, type: 3}
+  - {fileID: 8300000, guid: 6d7651e9bae361945a91e9c2e30539bd, type: 3}
+  - {fileID: 8300000, guid: 3e18263e70dff544aafa16cc1decde9c, type: 3}
+  - {fileID: 8300000, guid: bdc5cc50a452ae04193c73001abed515, type: 3}
+  - {fileID: 8300000, guid: 5cfb8b3e803a7dc44b159937fbfb1d47, type: 3}
+  - {fileID: 8300000, guid: ec10f198ee31c0d4297d227b96c7013c, type: 3}
+  - {fileID: 8300000, guid: b33a138ea84daf4448e486d6201a9fb4, type: 3}
+  - {fileID: 8300000, guid: daeb7df7c644a7644aa55a9f0b545419, type: 3}
+  - {fileID: 8300000, guid: 64649e8de27b65342a078e7ebd439815, type: 3}
+  - {fileID: 8300000, guid: b92e7d65242f30340881af9e0fcc2e37, type: 3}
+  - {fileID: 8300000, guid: a7d5bad25e15e42409ebaca2d60f83df, type: 3}
+  - {fileID: 8300000, guid: 212a817adf0435f45bd0de1d12f70473, type: 3}
+  - {fileID: 8300000, guid: bf13b57401cdd8e4da577a041f610e59, type: 3}
+  - {fileID: 8300000, guid: 3d3a0a13c0449304cba008e444cbea59, type: 3}
+  - {fileID: 8300000, guid: 214e4dc600762ee43993f9986a19d514, type: 3}
+  - {fileID: 8300000, guid: 6858b12d53eefb048845a17bf6a1a7d8, type: 3}
+  - {fileID: 8300000, guid: c0ecdf6322eeb6b49955b5eabfe3c958, type: 3}
+  - {fileID: 8300000, guid: 44195199b624a1d48a50d9f8f2e9ddb7, type: 3}
+  - {fileID: 8300000, guid: 1138fc5fd0efa474fba87621434bef11, type: 3}
+  - {fileID: 8300000, guid: 62b961f0b1f24fd4f9df89d2b062ba18, type: 3}
+  - {fileID: 8300000, guid: ab0c5205775c02a41945234a9d2eadbe, type: 3}
+  - {fileID: 8300000, guid: 676d3b3737955e8459eb0c8d6161ddd4, type: 3}
+  - {fileID: 8300000, guid: d54d11a023dabde4cb1f98dd8ae13c8b, type: 3}
+  - {fileID: 8300000, guid: ed0ddd6cd9e1bbf49abd84f80171f5b0, type: 3}
+  - {fileID: 8300000, guid: c412013e9d087a64db25d25aec87061a, type: 3}
+  - {fileID: 8300000, guid: 7281e45400dd755409a82657b0ad4a76, type: 3}
+  - {fileID: 8300000, guid: 4e8f744afe8b2ce408d20f3d72d37e61, type: 3}
+  - {fileID: 8300000, guid: d2a8d8b7a09e8a84e9869bfbe51a0448, type: 3}
+  - {fileID: 8300000, guid: 3375e045fb008bf4a9997c5e56fc5ff6, type: 3}
+  dirtVolume: 1
+  hardVolume: 0.25
+  waterLoopClip: {fileID: 8300000, guid: f576cb46da773464590f47c3c00eaad7, type: 3}
+  waterLoopSource: {fileID: 2356457345021513751}
+  waterVolume: 1
+  waterFadeIn: 0.15
+  waterFadeOut: 0.25
+  waterCheckInterval: 0.1
+  minimumWaterSpeed: 0.08
+  groundRayDistance: 0.6
   stepInterval: 0.6
   moveThreshold: 0.2
   gravityProvider: {fileID: 2210675398136027365}
+  minimumLandingAirTime: 0.18
 --- !u!82 &2563161717983343664
 AudioSource:
   m_ObjectHideFlags: 0
@@ -3036,6 +3078,103 @@ MonoBehaviour:
   isLocomotionActive: 0
   lockedHmdLocalY: 0
   currentCompensation: 0
+--- !u!82 &2356457345021513751
+AudioSource:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2036715069862706973}
+  m_Enabled: 1
+  serializedVersion: 4
+  OutputAudioMixerGroup: {fileID: 0}
+  m_audioClip: {fileID: 0}
+  m_Resource: {fileID: 8300000, guid: f576cb46da773464590f47c3c00eaad7, type: 3}
+  m_PlayOnAwake: 0
+  m_Volume: 0
+  m_Pitch: 1
+  Loop: 1
+  Mute: 0
+  Spatialize: 0
+  SpatializePostEffects: 0
+  Priority: 128
+  DopplerLevel: 1
+  MinDistance: 1
+  MaxDistance: 500
+  Pan2D: 0
+  rolloffMode: 0
+  BypassEffects: 0
+  BypassListenerEffects: 0
+  BypassReverbZones: 0
+  rolloffCustomCurve:
+    serializedVersion: 2
+    m_Curve:
+    - serializedVersion: 3
+      time: 0
+      value: 1
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0.33333334
+      outWeight: 0.33333334
+    - serializedVersion: 3
+      time: 1
+      value: 0
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0.33333334
+      outWeight: 0.33333334
+    m_PreInfinity: 2
+    m_PostInfinity: 2
+    m_RotationOrder: 4
+  panLevelCustomCurve:
+    serializedVersion: 2
+    m_Curve:
+    - serializedVersion: 3
+      time: 0
+      value: 0
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0.33333334
+      outWeight: 0.33333334
+    m_PreInfinity: 2
+    m_PostInfinity: 2
+    m_RotationOrder: 4
+  spreadCustomCurve:
+    serializedVersion: 2
+    m_Curve:
+    - serializedVersion: 3
+      time: 0
+      value: 0
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0.33333334
+      outWeight: 0.33333334
+    m_PreInfinity: 2
+    m_PostInfinity: 2
+    m_RotationOrder: 4
+  reverbZoneMixCustomCurve:
+    serializedVersion: 2
+    m_Curve:
+    - serializedVersion: 3
+      time: 0
+      value: 1
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0.33333334
+      outWeight: 0.33333334
+    m_PreInfinity: 2
+    m_PostInfinity: 2
+    m_RotationOrder: 4
 --- !u!1 &2085628045782538864
 GameObject:
   m_ObjectHideFlags: 0
