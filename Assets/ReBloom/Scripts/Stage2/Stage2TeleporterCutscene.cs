@@ -184,7 +184,7 @@ public class Stage2TeleporterCutscene : MonoBehaviour
         isPlaying = false;
 
         Debug.Log("[Stage2TeleporterCutscene] 텔레포터 컷씬 종료", this);
-        CutsceneFinished?.Invoke();
+        if (!ReBloom.Cutscenes.CutscenePreviewContext.IsActive) CutsceneFinished?.Invoke();
     }
 
     private IEnumerator PlayTeleporterShot()

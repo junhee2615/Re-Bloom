@@ -45,21 +45,7 @@ public class ValveMissionManager : NetworkBehaviour
         {
             clearEventRaised = true;
 
-            // 완료 효과음 1회
-            if (valveCompleteAudioSource != null &&
-                valveCompleteClip != null)
-            {
-                valveCompleteAudioSource.PlayOneShot(valveCompleteClip);
-            }
-
-            // 물 흐르는 소리 Loop 시작
-            if (waterLoopAudioSource != null &&
-                waterLoopClip != null)
-            {
-                waterLoopAudioSource.clip = waterLoopClip;
-                waterLoopAudioSource.loop = true;
-                waterLoopAudioSource.PlayDelayed(0.2f);
-            }
+            PlayClearAudio();
 
             MissionCleared?.Invoke();
         }
@@ -80,5 +66,18 @@ public class ValveMissionManager : NetworkBehaviour
     private static void ResetEvent()
     {
         MissionCleared = null;
+    }
+
+    // Shared local presentation; deliberately contains no clear flag, authority check, or event.
+    private void PlayClearAudio()
+    {
+        if (valveCompleteAudioSource != null && valveCompleteClip != null)
+            valveCompleteAudioSource.PlayOneShot(valveCompleteClip);
+        if (waterLoopAudioSource != null && waterLoopClip != null)
+        {
+            waterLoopAudioSource.clip = waterLoopClip;
+            waterLoopAudioSource.loop = true;
+            waterLoopAudioSource.PlayDelayed(0.2f);
+        }
     }
 }

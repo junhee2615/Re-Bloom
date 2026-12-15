@@ -206,6 +206,9 @@ public class TrainDepartureManager : NetworkBehaviour
         SetLocomotionLocked(false);
 
         SetTutorialCanvasVisible(true);
+        // Preview shares doors/scroll/audio/fade, but never reports readiness or starts a load watchdog.
+        if (ReBloom.Cutscenes.CutscenePreviewContext.IsActive) yield break;
+
         // 6. 호스트에 완료 보고
         RPC_ReportReady();
 

@@ -328,22 +328,27 @@ public class LeverMissionManager : NetworkBehaviour
 
     private void ApplyRestoreVisualState()
     {
+        ApplyRestoreVisualState(IsRestoreApplied);
+    }
+
+    private void ApplyRestoreVisualState(bool restored)
+    {
         if (beforebuilding != null)
         {
             beforebuilding.SetActive(
-                !IsRestoreApplied);
+                !restored);
         }
 
         if (clearBuilding != null)
         {
             clearBuilding.SetActive(
-                IsRestoreApplied);
+                restored);
         }
 
         if (trainLight != null)
         {
             trainLight.SetActive(
-                IsRestoreApplied);
+                restored);
         }
     }
 
@@ -558,6 +563,17 @@ public class LeverMissionManager : NetworkBehaviour
 
         IsDoorOpen = true;
     }
+
+#if UNITY_EDITOR
+    public IEnumerator PreviewRestorationVisuals()
+    {
+        if (!ReBloom.Cutscenes.CutscenePreviewContext.IsActive) yield break;
+        ApplyRestoreVisualState(true);
+        PlayMissionClearSounds();
+        yield return new WaitForSeconds(3f);
+        yield return OpenDoorAnimation();
+    }
+#endif
 
     private IEnumerator OpenDoorAnimation()
     {

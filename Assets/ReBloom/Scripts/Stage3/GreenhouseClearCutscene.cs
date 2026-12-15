@@ -254,7 +254,7 @@ public class GreenhouseClearCutscene : MonoBehaviour
     {
         Debug.LogWarning("[GreenhouseClearCutscene] 클리어 컷씬을 시작하지 못해 엔딩으로 바로 넘깁니다.", this);
         raiseFinished = false;
-        Finished?.Invoke(false);
+        if (!ReBloom.Cutscenes.CutscenePreviewContext.IsActive) Finished?.Invoke(false);
     }
 
     private void LateUpdate()
@@ -463,7 +463,7 @@ public class GreenhouseClearCutscene : MonoBehaviour
         if (raiseFinished)
         {
             raiseFinished = false;
-            Finished?.Invoke(endBlack);
+            if (!ReBloom.Cutscenes.CutscenePreviewContext.IsActive) Finished?.Invoke(endBlack);
         }
     }
 
@@ -806,7 +806,7 @@ public class GreenhouseClearCutscene : MonoBehaviour
         if (raiseFinished)
         {
             raiseFinished = false;
-            Finished?.Invoke(false);
+            if (!ReBloom.Cutscenes.CutscenePreviewContext.IsActive) Finished?.Invoke(false);
         }
     }
 

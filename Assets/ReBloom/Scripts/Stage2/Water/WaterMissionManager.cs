@@ -74,6 +74,8 @@ public class WaterMissionManager : MonoBehaviour
     {
         while (!completed)
         {
+            // Editor presentation previews must not advance demo-mode missions either.
+            if (ReBloom.Cutscenes.CutscenePreviewContext.IsActive) { yield return null; continue; }
             if (TutorialMissionManager_2.DemoActive)
             {
                 Debug.Log("[DemoMode] MISSION 1 건너뜀 → 물이 차 있는 상태로 시작");
@@ -122,6 +124,7 @@ public class WaterMissionManager : MonoBehaviour
 
     private void Update()
     {
+        if (ReBloom.Cutscenes.CutscenePreviewContext.IsActive) return;
         if (completed) return;
         if (obstacles.Count == 0 && soilLumps.Count == 0) return;
 

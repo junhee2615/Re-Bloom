@@ -166,7 +166,7 @@ private IEnumerator Start()
             Debug.LogWarning("[Stage3RiverCutscene] Shot Camera가 비어 있어 컷씬을 건너뜁니다.", this);
             hasPlayed = true;
             FireShotStarted();
-            onCutsceneFinished?.Invoke();
+            if (!ReBloom.Cutscenes.CutscenePreviewContext.IsActive) onCutsceneFinished?.Invoke();
             return;
         }
 
@@ -252,7 +252,7 @@ private IEnumerator Start()
         isPlaying = false;
         isDebugPlay = false;
 
-        onCutsceneFinished?.Invoke();
+        if (!ReBloom.Cutscenes.CutscenePreviewContext.IsActive) onCutsceneFinished?.Invoke();
     }
 
     private void FireShotStarted()
@@ -260,7 +260,7 @@ private IEnumerator Start()
         if (shotStartedFired)
             return;
         shotStartedFired = true;
-        onShotStarted?.Invoke();
+        ReBloom.Cutscenes.CutscenePreviewContext.InvokeRiverVisuals(onShotStarted);
     }
 
 private void ApplyShotTransform()

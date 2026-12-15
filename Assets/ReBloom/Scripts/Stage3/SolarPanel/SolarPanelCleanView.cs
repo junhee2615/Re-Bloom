@@ -176,6 +176,7 @@ namespace ReBloom.Solar
             if (holdVisual) return;
 
             bool broken = reflector != null && reflector.broken;
+            if (ReBloom.Cutscenes.CutscenePreviewContext.ShowsRepaired(this)) broken = false;
             if (applied == broken) return;
 
             applied = broken;

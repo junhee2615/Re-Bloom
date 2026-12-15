@@ -35,6 +35,23 @@ public class GeneratorMissionManager : NetworkBehaviour
         Debug.Log($"{name} Spawned!");
     }
 
+    // Presentation receiver is available to packaged clients; there is no player debug UI.
+    [Rpc(RpcSources.StateAuthority, RpcTargets.All)]
+    private void RPC_PlayDebugRepairAudio()
+    {
+        foreach (var socket in FindObjectsByType<SocketTrigger>(FindObjectsSortMode.None))
+            if (socket.MissionManager == this) socket.PlayCompletionAudio();
+    }
+
+#if UNITY_EDITOR
+    public void EditorCompleteWithPresentation()
+    {
+        if (!Application.isPlaying || Object == null || !Object.IsValid || !HasStateAuthority || IsGeneratorClear) return;
+        RPC_PlayDebugRepairAudio();
+        SetGeneratorClear(); // Update raises the original completion event on every peer.
+    }
+#endif
+
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
     private static void ResetEvent()
     {

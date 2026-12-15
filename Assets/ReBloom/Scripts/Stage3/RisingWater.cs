@@ -138,7 +138,7 @@ namespace ReBloom.Water
                 Debug.Log("[RisingWater] " + (t != null ? t.name : "?") + " 활성화 — "
                     + startY.ToString("F2") + " -> " + endY.ToString("F2") + " (" + duration + "s)", this);
 
-            if (onRiseStarted != null) onRiseStarted.Invoke();
+            if (!ReBloom.Cutscenes.CutscenePreviewContext.IsActive && onRiseStarted != null) onRiseStarted.Invoke();
 
             if (startDelay > 0f) yield return new WaitForSeconds(startDelay);
 
@@ -157,7 +157,7 @@ namespace ReBloom.Water
             running = null;
 
             if (logToConsole) Debug.Log("[RisingWater] 차오름 완료", this);
-            if (onRiseCompleted != null) onRiseCompleted.Invoke();
+            if (!ReBloom.Cutscenes.CutscenePreviewContext.IsActive && onRiseCompleted != null) onRiseCompleted.Invoke();
         }
 
         void SetY(float y)

@@ -74,6 +74,27 @@ public class SocketTrigger : MonoBehaviour
         Debug.Log($"[SocketTrigger] Socketed: {name}");
         Debug.Log($"[SocketTrigger] Occupied Count: {OccupiedSockets.Count}");
 
+        PlayCompletionAudio();
+
+        // 두 발전기가 모두 수리되었는지 확인
+        if (OccupiedSockets.Count == RequiredSocketCount)
+        {
+            Debug.Log("All generators repaired!");
+
+            if (generatorMissionManager == null)
+            {
+                Debug.LogError("[SocketTrigger] generatorMissionManager is NULL");
+                return;
+            }
+
+            generatorMissionManager.SetGeneratorClear();
+        }
+    }
+
+    // Also used by the authority's debug completion broadcast, on both peers.
+    internal GeneratorMissionManager MissionManager => generatorMissionManager;
+    internal void PlayCompletionAudio()
+    {
         // 소켓 삽입 효과음
         if (socketAudioSource != null)
         {
@@ -94,19 +115,6 @@ public class SocketTrigger : MonoBehaviour
             generatorSoundCoroutine = StartCoroutine(PlayGeneratorSound());
         }
 
-        // 두 발전기가 모두 수리되었는지 확인
-        if (OccupiedSockets.Count == RequiredSocketCount)
-        {
-            Debug.Log("All generators repaired!");
-
-            if (generatorMissionManager == null)
-            {
-                Debug.LogError("[SocketTrigger] generatorMissionManager is NULL");
-                return;
-            }
-
-            generatorMissionManager.SetGeneratorClear();
-        }
     }
 
     private IEnumerator PlayGeneratorSound()

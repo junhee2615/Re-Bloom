@@ -856,7 +856,7 @@ public class Stage1XRCutsceneRigFollower : MonoBehaviour
 
         // 로컬 컷씬 처리가 완전히 끝난 뒤
         // LeverMissionManager에게 완료 보고
-        CutsceneFinished?.Invoke();
+        if (!ReBloom.Cutscenes.CutscenePreviewContext.IsActive) CutsceneFinished?.Invoke();
     }
 
     // =================================================

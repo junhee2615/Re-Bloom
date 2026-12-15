@@ -283,4 +283,16 @@ public class Stage2ToStage3T : NetworkBehaviour
         loadTriggered = true;
         Runner.LoadScene(next);
     }
+
+#if UNITY_EDITOR
+    /// <summary>Editor-only: forces Stage2→Stage3 transition regardless of player zone position.</summary>
+    public void EditorForceTransition()
+    {
+        if (!UnityEngine.Application.isPlaying || Object == null || !Object.IsValid || !HasStateAuthority || !Runner.IsRunning) return;
+        if (IsActivated || loadTriggered) return;
+        IsUnlocked = true;
+        IsActivated = true;
+        RPC_BeginTransition();
+    }
+#endif
 }

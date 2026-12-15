@@ -136,6 +136,10 @@ public sealed class RootDiscoveryCutscene : MonoBehaviour
 
     private Camera ResolveLocalCamera()
     {
+#if UNITY_EDITOR
+        if (ReBloom.Cutscenes.CutscenePreviewContext.IsActive)
+            return ReBloom.Cutscenes.CutscenePreviewContext.ViewerCamera;
+#endif
         NetworkPlayer local = NetworkPlayer.LocalInstance;
         if (local != null) return CameraFromRig(local.HardwareRig);
         HardwareRig[] rigs = FindObjectsByType<HardwareRig>(FindObjectsSortMode.None);
@@ -292,7 +296,8 @@ public sealed class RootDiscoveryCutscene : MonoBehaviour
         }
         head.tag = "Untagged";
         head.enabled = false; // GameObject/TrackedPoseDriver/AudioListener는 유지.
-        shotCamera.tag = "MainCamera";
+        // The desktop Preview has an explicit viewer; do not wake unrelated XR initialization loops.
+        shotCamera.tag = ReBloom.Cutscenes.CutscenePreviewContext.IsActive ? "Untagged" : "MainCamera";
         outputActive = true;
         shotPosition = CapturedStartPosition;
         shotRotation = CutsceneStartRotation;
@@ -462,7 +467,7 @@ public sealed class RootDiscoveryCutscene : MonoBehaviour
         IsTravelling = false;
         if (cancelled) yield break;
         // Keep the reachable pose; never snap or fade to the destination.
-        TravelFinished?.Invoke();
+        if (!ReBloom.Cutscenes.CutscenePreviewContext.IsActive) TravelFinished?.Invoke();
         yield return Hold(finalHoldDuration);
         if (cancelled) yield break;
         yield return Fade(true, returnFadeDuration);

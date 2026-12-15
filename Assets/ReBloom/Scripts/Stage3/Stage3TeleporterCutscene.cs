@@ -231,7 +231,7 @@ public class Stage3TeleporterCutscene : MonoBehaviour
             RestorePreviewVfxStates();
 
         previewPlayback = false;
-        CutsceneFinished?.Invoke();
+        if (!ReBloom.Cutscenes.CutscenePreviewContext.IsActive) CutsceneFinished?.Invoke();
     }
 
     /// <summary>
@@ -261,7 +261,7 @@ public class Stage3TeleporterCutscene : MonoBehaviour
 
         isPlaying = false;
         Log("PlayInSequenceRoutine 종료");
-        CutsceneFinished?.Invoke();
+        if (!ReBloom.Cutscenes.CutscenePreviewContext.IsActive) CutsceneFinished?.Invoke();
     }
 
     private IEnumerator PlayTeleporterShot()

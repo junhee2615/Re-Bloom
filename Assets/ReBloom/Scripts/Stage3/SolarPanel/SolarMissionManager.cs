@@ -120,6 +120,31 @@ namespace ReBloom.Solar
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
         static void ResetEvent() { Cleared = null; LateJoinCleared = null; }
 
+        // Panels are local objects. Let every peer repair them, then let the original
+        // authority predicate, events and presentation queue finish the mission.
+        // Keep the receiver in players for an Editor host with a packaged client.
+        [Rpc(RpcSources.StateAuthority, RpcTargets.All)]
+        private void RPC_RepairRequiredPanelsForDebug()
+        {
+            if (requiredPanels == null) return;
+            foreach (var panel in requiredPanels)
+            {
+                if (panel == null || !panel.broken) continue;
+                panel.Repair();
+                var repair = panel.GetComponent<SolarPanelRepair>();
+                if (repair != null) repair.onRepaired?.Invoke();
+            }
+        }
+
+#if UNITY_EDITOR
+        public void EditorCompleteWithPresentation()
+        {
+            if (!Application.isPlaying || Object == null || !Object.IsValid ||
+                !HasStateAuthority || IsClear) return;
+            RPC_RepairRequiredPanelsForDebug();
+        }
+#endif
+
         [ContextMenu("Play Facility Clear Cutscene")]
         void ContextPlayFacilityClearCutscene()
         {

@@ -231,7 +231,7 @@ public class PlantCoreTreeGrow : MonoBehaviour
         }
 
         ApplyFinalState();
-        Grown?.Invoke();
+        if (!ReBloom.Cutscenes.CutscenePreviewContext.IsActive) Grown?.Invoke();
     }
 
     // 도메인 리로드를 꺼도 static 이벤트가 이전 플레이의 구독자를 물고 있지 않도록.

@@ -327,7 +327,7 @@ public class ZoneTeleporter : NetworkBehaviour
             elapsed += Time.deltaTime;
             float t = Mathf.Clamp01(elapsed / doorRotateDuration);
             // 부드럽게 회전
-            t = Mathf.SmoothStep(0f, 1f, t); 
+            t = Mathf.SmoothStep(0f, 1f, t);
 
             glassDoor.localRotation = Quaternion.Slerp(startRotation, targetRotation, t);
 
@@ -335,6 +335,19 @@ public class ZoneTeleporter : NetworkBehaviour
         }
         glassDoor.localRotation = targetRotation;
     }
+
+#if UNITY_EDITOR
+    /// <summary>Editor: forces zone teleport regardless of player zone position.</summary>
+    public void EditorForceTeleport()
+    {
+        if (!Application.isPlaying || Object == null || !Object.IsValid || !HasStateAuthority || !Runner.IsRunning) return;
+        if (IsActivated) return;
+        if (requiredWaterfrontCutscene != null && !waterfrontCutsceneCompleted)
+            waterfrontCutsceneCompleted = true;
+        IsActivated = true;
+        RPC_BeginTeleport();
+    }
+#endif
 
     [Rpc(RpcSources.StateAuthority, RpcTargets.All)]
     private void RPC_TeleportPlayers(Vector3 position, Quaternion rotation)

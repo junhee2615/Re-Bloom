@@ -279,7 +279,7 @@ public class EndingCredits : MonoBehaviour
 
         musicSource.Stop();
         IsPlaying = false;
-        onCreditsFinished?.Invoke();
+        if (!ReBloom.Cutscenes.CutscenePreviewContext.IsActive) onCreditsFinished?.Invoke();
     }
 
     // 장면 하나 = 영상(있으면) 또는 이미지. 둘 다 없는 칸은 건너뛴다.

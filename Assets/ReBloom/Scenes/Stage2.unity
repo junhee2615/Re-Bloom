@@ -124,6 +124,39 @@ GameObject:
   m_CorrespondingSourceObject: {fileID: 1797021371375970797, guid: 6e70c9efcf279974fa65bb3d78bd8ea0, type: 3}
   m_PrefabInstance: {fileID: 6603355460340394761}
   m_PrefabAsset: {fileID: 0}
+--- !u!114 &38449047 stripped
+MonoBehaviour:
+  m_CorrespondingSourceObject: {fileID: 8517402268177939266, guid: 6e70c9efcf279974fa65bb3d78bd8ea0, type: 3}
+  m_PrefabInstance: {fileID: 6603355460340394761}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 812878838}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 66df20987f53a3e4ea0060e39fbfdffe, type: 3}
+  m_Name:
+  m_EditorClassIdentifier: Assembly-CSharp::LivingRoot
+--- !u!114 &38449048 stripped
+MonoBehaviour:
+  m_CorrespondingSourceObject: {fileID: 6782172359423065987, guid: 6e70c9efcf279974fa65bb3d78bd8ea0, type: 3}
+  m_PrefabInstance: {fileID: 6603355460340394761}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 812878831}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 66df20987f53a3e4ea0060e39fbfdffe, type: 3}
+  m_Name:
+  m_EditorClassIdentifier: Assembly-CSharp::LivingRoot
+--- !u!114 &38449049 stripped
+MonoBehaviour:
+  m_CorrespondingSourceObject: {fileID: 3262206930652660462, guid: 6e70c9efcf279974fa65bb3d78bd8ea0, type: 3}
+  m_PrefabInstance: {fileID: 6603355460340394761}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 812878842}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 66df20987f53a3e4ea0060e39fbfdffe, type: 3}
+  m_Name:
+  m_EditorClassIdentifier: Assembly-CSharp::LivingRoot
 --- !u!1 &66636754
 GameObject:
   m_ObjectHideFlags: 0
@@ -199,7 +232,7 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: e952aa9aed64b6c42be2d6965b58e945, type: 3}
-  m_Name: 
+  m_Name:
   m_EditorClassIdentifier: Assembly-CSharp::RootMissionSparkle
   manager: {fileID: 1209978440}
   activationIndex: 1
@@ -5471,7 +5504,7 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 38f6bf3d943ac7945842268c9ef1dca6, type: 3}
-  m_Name: 
+  m_Name:
   m_EditorClassIdentifier: Unity.XR.Interaction.Toolkit::UnityEngine.XR.Interaction.Toolkit.Locomotion.Teleportation.TeleportationArea
   m_InteractionManager: {fileID: 0}
   m_Colliders: []
@@ -5554,7 +5587,7 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: fc2a7dda53e7787498d45e73d5e37a03, type: 3}
-  m_Name: 
+  m_Name:
   m_EditorClassIdentifier: Assembly-CSharp::FootstepWaterZone
   waterSurface: {fileID: 1690083199}
   waterRenderer: {fileID: 1690083201}
@@ -5587,7 +5620,7 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: dfd6535cac87186449d9334c5baa92f7, type: 3}
-  m_Name: 
+  m_Name:
   m_EditorClassIdentifier: Assembly-CSharp::Stage2TeleporterCutscene
   startDelay: 3
   teleporterShot:
@@ -5621,12 +5654,12 @@ Transform:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 293672157}
   serializedVersion: 2
-  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalRotation: {x: -0, y: -0, z: -0, w: 1}
   m_LocalPosition: {x: 30.08443, y: 1.69464, z: 49.63255}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
-  m_Father: {fileID: 0}
+  m_Father: {fileID: 359862530}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &297493357
 GameObject:
@@ -5656,7 +5689,7 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: f30a59449307722439e3952436cb4682, type: 3}
-  m_Name: 
+  m_Name:
   m_EditorClassIdentifier: Assembly-CSharp::RootDiscoveryCutscene
   shotCamera: {fileID: 2014216459}
   shotEnd: {fileID: 66636755}
@@ -5683,14 +5716,14 @@ Transform:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 297493357}
   serializedVersion: 2
-  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalRotation: {x: -0, y: -0, z: -0, w: 1}
   m_LocalPosition: {x: 0, y: 0, z: 0}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children:
   - {fileID: 2014216461}
   - {fileID: 66636755}
-  m_Father: {fileID: 0}
+  m_Father: {fileID: 583720627}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!114 &297493360
 MonoBehaviour:
@@ -5702,7 +5735,7 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 2eb1aea2036d1c1479137d9f571bcacd, type: 3}
-  m_Name: 
+  m_Name:
   m_EditorClassIdentifier: Assembly-CSharp::RootDiscoveryPath
   lineOfSightTarget: {fileID: 394406512}
   rootSightTarget: {fileID: 784213466}
@@ -5715,6 +5748,38 @@ MonoBehaviour:
   checkUncollidedMeshes: 1
   minimumOccluderSize: 0.5
   showDebug: 1
+--- !u!1 &359862529
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 359862530}
+  m_Layer: 0
+  m_Name: "\uC804\uD658"
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &359862530
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 359862529}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children:
+  - {fileID: 293672159}
+  m_Father: {fileID: 2038439350}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!224 &394406512 stripped
 RectTransform:
   m_CorrespondingSourceObject: {fileID: 2372689899584080342, guid: 6e70c9efcf279974fa65bb3d78bd8ea0, type: 3}
@@ -5747,7 +5812,7 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 692da0601ff18834f94e7d3616259dee, type: 3}
-  m_Name: 
+  m_Name:
   m_EditorClassIdentifier: Assembly-CSharp::ResonanceSceneContext
   hostSpawnPoint: {fileID: 1898797546}
   clientSpawnPoint: {fileID: 1861574692}
@@ -5852,7 +5917,7 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 526b142195d343c39a9184405f9ed5e0, type: 3}
-  m_Name: 
+  m_Name:
   m_EditorClassIdentifier: Fusion.Unity::Fusion.Statistics.FusionNetworkObjectStatistics
   NetworkObject: {fileID: 0}
 --- !u!114 &457118549
@@ -5865,7 +5930,7 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: -1552182283, guid: e725a070cec140c4caffb81624c8c787, type: 3}
-  m_Name: 
+  m_Name:
   m_EditorClassIdentifier: Fusion.Runtime.dll::Fusion.NetworkObject
   SortKey: 3396085232
   ObjectInterest: 1
@@ -5899,7 +5964,7 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 19b3556044652ce41baa29213facd2a6, type: 3}
-  m_Name: 
+  m_Name:
   m_EditorClassIdentifier: Assembly-CSharp::TutorialMissionManager_2
   initialDelay: 5
   forceDemoMode: 0
@@ -5964,7 +6029,7 @@ MonoBehaviour:
   m_Enabled: 0
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 172515602e62fb746b5d573b38a5fe58, type: 3}
-  m_Name: 
+  m_Name:
   m_EditorClassIdentifier: Unity.RenderPipelines.Core.Runtime::UnityEngine.Rendering.Volume
   m_IsGlobal: 1
   priority: 110
@@ -5996,7 +6061,7 @@ MonoBehaviour:
   m_Enabled: 0
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 5fea29bb7c508c244a1f805a5fd3fc4d, type: 3}
-  m_Name: 
+  m_Name:
   m_EditorClassIdentifier: Assembly-CSharp::Outline
   outlineMode: 1
   outlineColor: {r: 1, g: 1, b: 1, a: 1}
@@ -6049,7 +6114,7 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: e952aa9aed64b6c42be2d6965b58e945, type: 3}
-  m_Name: 
+  m_Name:
   m_EditorClassIdentifier: Assembly-CSharp::RootMissionSparkle
   manager: {fileID: 1209978440}
   activationIndex: 2
@@ -10925,7 +10990,7 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: c88ef154512666142872636a978aa26c, type: 3}
-  m_Name: 
+  m_Name:
   m_EditorClassIdentifier: Assembly-CSharp::WaterMissionManager
   waterwayZone: {fileID: 1541650497}
   obstacleRoots:
@@ -10942,6 +11007,38 @@ MonoBehaviour:
   waterRiseDuration: 5
   objectsToActivateAfterWaterRise:
   - {fileID: 7640724911975524352}
+--- !u!1 &583720626
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 583720627}
+  m_Layer: 0
+  m_Name: "03 \uBFCC\uB9AC \uCC3E\uAE30"
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &583720627
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 583720626}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children:
+  - {fileID: 297493359}
+  m_Father: {fileID: 2038439350}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &591497906
 GameObject:
   m_ObjectHideFlags: 0
@@ -10984,7 +11081,7 @@ MonoBehaviour:
   m_Enabled: 0
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: f9dfa5b682dcd46bda6128250e975f58, type: 3}
-  m_Name: 
+  m_Name:
   m_EditorClassIdentifier: Unity.Cinemachine::Unity.Cinemachine.CinemachineCamera
   Priority:
     Enabled: 0
@@ -11027,7 +11124,7 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: fc2a7dda53e7787498d45e73d5e37a03, type: 3}
-  m_Name: 
+  m_Name:
   m_EditorClassIdentifier: Assembly-CSharp::FootstepWaterZone
   waterSurface: {fileID: 1690083181}
   waterRenderer: {fileID: 1690083183}
@@ -11043,7 +11140,7 @@ MonoBehaviour:
   m_Enabled: 0
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 5fea29bb7c508c244a1f805a5fd3fc4d, type: 3}
-  m_Name: 
+  m_Name:
   m_EditorClassIdentifier: Assembly-CSharp::Outline
   outlineMode: 1
   outlineColor: {r: 1, g: 1, b: 1, a: 1}
@@ -11062,7 +11159,7 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: fc2a7dda53e7787498d45e73d5e37a03, type: 3}
-  m_Name: 
+  m_Name:
   m_EditorClassIdentifier: Assembly-CSharp::FootstepWaterZone
   waterSurface: {fileID: 1690083193}
   waterRenderer: {fileID: 1690083195}
@@ -11112,7 +11209,7 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: e952aa9aed64b6c42be2d6965b58e945, type: 3}
-  m_Name: 
+  m_Name:
   m_EditorClassIdentifier: Assembly-CSharp::RootMissionSparkle
   manager: {fileID: 1209978440}
   activationIndex: 0
@@ -16054,7 +16151,7 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 474bcb49853aa07438625e644c072ee6, type: 3}
-  m_Name: 
+  m_Name:
   m_EditorClassIdentifier: Unity.RenderPipelines.Universal.Runtime::UnityEngine.Rendering.Universal.UniversalAdditionalLightData
   m_UsePipelineSettings: 1
   m_AdditionalLightsShadowResolutionTier: 2
@@ -16148,7 +16245,7 @@ MonoBehaviour:
   m_Enabled: 0
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 5fea29bb7c508c244a1f805a5fd3fc4d, type: 3}
-  m_Name: 
+  m_Name:
   m_EditorClassIdentifier: Assembly-CSharp::Outline
   outlineMode: 1
   outlineColor: {r: 1, g: 1, b: 1, a: 1}
@@ -16167,7 +16264,7 @@ MonoBehaviour:
   m_Enabled: 0
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 5fea29bb7c508c244a1f805a5fd3fc4d, type: 3}
-  m_Name: 
+  m_Name:
   m_EditorClassIdentifier: Assembly-CSharp::Outline
   outlineMode: 1
   outlineColor: {r: 1, g: 1, b: 1, a: 1}
@@ -16186,7 +16283,7 @@ MonoBehaviour:
   m_Enabled: 0
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 5fea29bb7c508c244a1f805a5fd3fc4d, type: 3}
-  m_Name: 
+  m_Name:
   m_EditorClassIdentifier: Assembly-CSharp::Outline
   outlineMode: 1
   outlineColor: {r: 1, g: 1, b: 1, a: 1}
@@ -16267,7 +16364,7 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 51a33503def3bc7438ecfa80199f6e6e, type: 3}
-  m_Name: 
+  m_Name:
   m_EditorClassIdentifier: Assembly-CSharp::FootstepSurface
   surfaceType: 1
 --- !u!1 &952046572
@@ -16312,7 +16409,7 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 72ece51f2901e7445ab60da3685d6b5f, type: 3}
-  m_Name: 
+  m_Name:
   m_EditorClassIdentifier: Unity.Cinemachine::Unity.Cinemachine.CinemachineBrain
   ShowDebugText: 0
   ShowCameraFrustum: 1
@@ -16569,7 +16666,7 @@ MonoBehaviour:
   m_Enabled: 0
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: f9dfa5b682dcd46bda6128250e975f58, type: 3}
-  m_Name: 
+  m_Name:
   m_EditorClassIdentifier: Unity.Cinemachine::Unity.Cinemachine.CinemachineCamera
   Priority:
     Enabled: 0
@@ -16627,7 +16724,7 @@ Transform:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1071458361}
   serializedVersion: 2
-  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalRotation: {x: -0, y: -0, z: -0, w: 1}
   m_LocalPosition: {x: -15.73817, y: 20.0699, z: 31.05435}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
@@ -16641,7 +16738,7 @@ Transform:
   - {fileID: 591497907}
   - {fileID: 1691594591}
   - {fileID: 952046573}
-  m_Father: {fileID: 0}
+  m_Father: {fileID: 1705064763}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!114 &1071458363
 MonoBehaviour:
@@ -16653,7 +16750,7 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: b47918b0094f4fa45a93f263bb5b7024, type: 3}
-  m_Name: 
+  m_Name:
   m_EditorClassIdentifier: Assembly-CSharp::Stage2SkyCutscene
   skyShot:
     shotCamera: {fileID: 1590983932}
@@ -16970,7 +17067,7 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 11bee0cc82fec9b478fc3885099a0806, type: 3}
-  m_Name: 
+  m_Name:
   m_EditorClassIdentifier: Assembly-CSharp::RootMissionManager
   currentState: 0
   activationRoots:
@@ -16990,7 +17087,7 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 1dbf17f4a399623449846362def324e6, type: 3}
-  m_Name: 
+  m_Name:
   m_EditorClassIdentifier: Assembly-CSharp::RootMissionNet
   manager: {fileID: 1209978440}
   _ActiveIndex: 0
@@ -17006,7 +17103,7 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: -1552182283, guid: e725a070cec140c4caffb81624c8c787, type: 3}
-  m_Name: 
+  m_Name:
   m_EditorClassIdentifier: Fusion.Runtime.dll::Fusion.NetworkObject
   SortKey: 2346672644
   ObjectInterest: 1
@@ -17025,7 +17122,7 @@ MonoBehaviour:
   m_Enabled: 0
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 5fea29bb7c508c244a1f805a5fd3fc4d, type: 3}
-  m_Name: 
+  m_Name:
   m_EditorClassIdentifier: Assembly-CSharp::Outline
   outlineMode: 1
   outlineColor: {r: 1, g: 1, b: 1, a: 1}
@@ -17076,7 +17173,7 @@ MonoBehaviour:
   m_Enabled: 0
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: f9dfa5b682dcd46bda6128250e975f58, type: 3}
-  m_Name: 
+  m_Name:
   m_EditorClassIdentifier: Unity.Cinemachine::Unity.Cinemachine.CinemachineCamera
   Priority:
     Enabled: 0
@@ -17119,7 +17216,7 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: fc2a7dda53e7787498d45e73d5e37a03, type: 3}
-  m_Name: 
+  m_Name:
   m_EditorClassIdentifier: Assembly-CSharp::FootstepWaterZone
   waterSurface: {fileID: 1690083202}
   waterRenderer: {fileID: 1690083204}
@@ -17152,7 +17249,7 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: b2068e50ca2faa84bbbcbdeae6918889, type: 3}
-  m_Name: 
+  m_Name:
   m_EditorClassIdentifier: Haze.Runtime::Haze.Runtime.HazeDensityVolume
 --- !u!4 &1319006381
 Transform:
@@ -17179,7 +17276,7 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: fc2a7dda53e7787498d45e73d5e37a03, type: 3}
-  m_Name: 
+  m_Name:
   m_EditorClassIdentifier: Assembly-CSharp::FootstepWaterZone
   waterSurface: {fileID: 1690083190}
   waterRenderer: {fileID: 1690083192}
@@ -17195,7 +17292,7 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: fc2a7dda53e7787498d45e73d5e37a03, type: 3}
-  m_Name: 
+  m_Name:
   m_EditorClassIdentifier: Assembly-CSharp::FootstepWaterZone
   waterSurface: {fileID: 1690083196}
   waterRenderer: {fileID: 1690083198}
@@ -17264,7 +17361,7 @@ MonoBehaviour:
   m_Enabled: 0
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 5fea29bb7c508c244a1f805a5fd3fc4d, type: 3}
-  m_Name: 
+  m_Name:
   m_EditorClassIdentifier: Assembly-CSharp::Outline
   outlineMode: 1
   outlineColor: {r: 1, g: 1, b: 1, a: 1}
@@ -17273,6 +17370,38 @@ MonoBehaviour:
   allowPlayerLayer: 0
   bakeKeys: []
   bakeValues: []
+--- !u!1 &1532889826
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 1532889827}
+  m_Layer: 0
+  m_Name: "01 \uC218\uB85C"
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &1532889827
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1532889826}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children:
+  - {fileID: 1705289848}
+  m_Father: {fileID: 2038439350}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!114 &1535579836
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -17283,7 +17412,7 @@ MonoBehaviour:
   m_Enabled: 0
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 5fea29bb7c508c244a1f805a5fd3fc4d, type: 3}
-  m_Name: 
+  m_Name:
   m_EditorClassIdentifier: Assembly-CSharp::Outline
   outlineMode: 1
   outlineColor: {r: 1, g: 1, b: 1, a: 1}
@@ -17463,7 +17592,7 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: fc2a7dda53e7787498d45e73d5e37a03, type: 3}
-  m_Name: 
+  m_Name:
   m_EditorClassIdentifier: Assembly-CSharp::FootstepWaterZone
   waterSurface: {fileID: 1690083208}
   waterRenderer: {fileID: 1690083210}
@@ -17511,7 +17640,7 @@ MonoBehaviour:
   m_Enabled: 0
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: f9dfa5b682dcd46bda6128250e975f58, type: 3}
-  m_Name: 
+  m_Name:
   m_EditorClassIdentifier: Unity.Cinemachine::Unity.Cinemachine.CinemachineCamera
   Priority:
     Enabled: 0
@@ -17554,7 +17683,7 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: fc2a7dda53e7787498d45e73d5e37a03, type: 3}
-  m_Name: 
+  m_Name:
   m_EditorClassIdentifier: Assembly-CSharp::FootstepWaterZone
   waterSurface: {fileID: 1690083205}
   waterRenderer: {fileID: 1690083207}
@@ -17976,7 +18105,7 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: fc2a7dda53e7787498d45e73d5e37a03, type: 3}
-  m_Name: 
+  m_Name:
   m_EditorClassIdentifier: Assembly-CSharp::FootstepWaterZone
   waterSurface: {fileID: 1690083214}
   waterRenderer: {fileID: 1690083216}
@@ -17992,7 +18121,7 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: fc2a7dda53e7787498d45e73d5e37a03, type: 3}
-  m_Name: 
+  m_Name:
   m_EditorClassIdentifier: Assembly-CSharp::FootstepWaterZone
   waterSurface: {fileID: 1690083217}
   waterRenderer: {fileID: 1690083219}
@@ -18029,6 +18158,38 @@ Transform:
   m_Children: []
   m_Father: {fileID: 1071458362}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!1 &1705064762
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 1705064763}
+  m_Layer: 0
+  m_Name: "02 \uC218\uC0DD\uC2DD\uBB3C"
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &1705064763
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1705064762}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children:
+  - {fileID: 1071458362}
+  m_Father: {fileID: 2038439350}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &1705289847
 GameObject:
   m_ObjectHideFlags: 0
@@ -18054,7 +18215,7 @@ Transform:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1705289847}
   serializedVersion: 2
-  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalRotation: {x: -0, y: -0, z: -0, w: 1}
   m_LocalPosition: {x: 30.08443, y: 1.69464, z: 49.63255}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
@@ -18063,7 +18224,7 @@ Transform:
   - {fileID: 1467862089}
   - {fileID: 1874416225}
   - {fileID: 896304433}
-  m_Father: {fileID: 0}
+  m_Father: {fileID: 1532889827}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!114 &1705289849
 MonoBehaviour:
@@ -18075,7 +18236,7 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: cb6ea7ce377d55c4385faf120788d159, type: 3}
-  m_Name: 
+  m_Name:
   m_EditorClassIdentifier: Assembly-CSharp::Mission1ClearCutscene
   shot1Start: {fileID: 400171457}
   shot1End: {fileID: 1467862089}
@@ -18118,7 +18279,7 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: -1552182283, guid: e725a070cec140c4caffb81624c8c787, type: 3}
-  m_Name: 
+  m_Name:
   m_EditorClassIdentifier: Fusion.Runtime.dll::Fusion.NetworkObject
 --- !u!1 &1806808374
 GameObject:
@@ -18163,7 +18324,7 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 7e57003adc0574f4c81e683ad68c230e, type: 3}
-  m_Name: 
+  m_Name:
   m_EditorClassIdentifier: Assembly-CSharp::Stage2TrainExitStepGuard
   regionCenter: {x: 0, y: 0, z: 0}
   regionSize: {x: 10, y: 5, z: 7.5}
@@ -18177,7 +18338,7 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 5c1d7e3a9b2f4a60b8e4d1f7a3c92e05, type: 3}
-  m_Name: 
+  m_Name:
   m_EditorClassIdentifier: Assembly-CSharp::Stage2TrainExitVoice
   voiceClip: {fileID: 0}
   volume: 1
@@ -18247,7 +18408,7 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: fc2a7dda53e7787498d45e73d5e37a03, type: 3}
-  m_Name: 
+  m_Name:
   m_EditorClassIdentifier: Assembly-CSharp::FootstepWaterZone
   waterSurface: {fileID: 1690083187}
   waterRenderer: {fileID: 1690083189}
@@ -18263,7 +18424,7 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: fc2a7dda53e7787498d45e73d5e37a03, type: 3}
-  m_Name: 
+  m_Name:
   m_EditorClassIdentifier: Assembly-CSharp::FootstepWaterZone
   waterSurface: {fileID: 1690083184}
   waterRenderer: {fileID: 1690083186}
@@ -18377,7 +18538,7 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: fc2a7dda53e7787498d45e73d5e37a03, type: 3}
-  m_Name: 
+  m_Name:
   m_EditorClassIdentifier: Assembly-CSharp::FootstepWaterZone
   waterSurface: {fileID: 1690083211}
   waterRenderer: {fileID: 1690083213}
@@ -18424,7 +18585,7 @@ MonoBehaviour:
   m_Enabled: 0
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 5fea29bb7c508c244a1f805a5fd3fc4d, type: 3}
-  m_Name: 
+  m_Name:
   m_EditorClassIdentifier: Assembly-CSharp::Outline
   outlineMode: 1
   outlineColor: {r: 1, g: 1, b: 1, a: 1}
@@ -18475,7 +18636,7 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 02e9da22fd52ead44865db371ae08a16, type: 3}
-  m_Name: 
+  m_Name:
   m_EditorClassIdentifier: Assembly-CSharp::MissionOutlineHighlighter_2
   initialOutlines:
   - {fileID: 4197879063900733915}
@@ -18740,7 +18901,7 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 51a33503def3bc7438ecfa80199f6e6e, type: 3}
-  m_Name: 
+  m_Name:
   m_EditorClassIdentifier: Assembly-CSharp::FootstepSurface
   surfaceType: 1
 --- !u!1 &1994921981
@@ -18787,7 +18948,7 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 47e8b0c147e8a5a45bda50399526ff15, type: 3}
-  m_Name: 
+  m_Name:
   m_EditorClassIdentifier: Assembly-CSharp::WaterwayZoneVisual
   radius: 1.4
   segments: 64
@@ -19248,7 +19409,7 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: a79441f348de89743a2939f4d699eac1, type: 3}
-  m_Name: 
+  m_Name:
   m_EditorClassIdentifier: Unity.RenderPipelines.Universal.Runtime::UnityEngine.Rendering.Universal.UniversalAdditionalCameraData
   m_RenderShadows: 1
   m_RequiresDepthTextureOption: 2
@@ -19339,7 +19500,7 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: f026ad7bc00a03546948bd761f6466a9, type: 3}
-  m_Name: 
+  m_Name:
   m_EditorClassIdentifier: Assembly-CSharp::Stage2CompletionSequence
   plants:
   - {fileID: 4932915874522125848}
@@ -19600,6 +19761,148 @@ PrefabInstance:
     m_AddedGameObjects: []
     m_AddedComponents: []
   m_SourcePrefab: {fileID: 100100000, guid: e949b76dcaf649147b5b2a107a0b007d, type: 3}
+--- !u!1 &2038439348
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 2038439350}
+  - component: {fileID: 2038439349}
+  m_Layer: 0
+  m_Name: CutsceneManager
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!114 &2038439349
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2038439348}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: b91af54eda7e1594faadbb3ea4ee2f61, type: 3}
+  m_Name:
+  m_EditorClassIdentifier: Assembly-CSharp::ReBloom.Cutscenes.CutsceneManager
+  stage: Stage2
+  entries:
+  - id: c4fcf662915c46078341e12d4fe6e1ff
+    mission: "01 \uC218\uB85C"
+    title: "\uC218\uB85C \uC815\uD654 / \uC218\uC704 \uC0C1\uC2B9"
+    controller: {fileID: 1705289849}
+    related:
+    - {fileID: 400171457}
+    - {fileID: 1467862089}
+    - {fileID: 1874416225}
+    - {fileID: 896304433}
+    - {fileID: 3084752143238641050}
+    - {fileID: 1705289847}
+    - {fileID: 537576299}
+    preview: 3
+    limitation: Local presentation preview; progress callbacks suppressed; captured
+      state restored.
+  - id: 03da6f0d8a8a493c900dbd2883e18bda
+    mission: "02 \uC218\uC0DD\uC2DD\uBB3C"
+    title: "\uC2DD\uBB3C \uBBF8\uC158 \uD074\uB9AC\uC5B4 \uD2B8\uB9AC\uAC70"
+    controller: {fileID: 2015647332}
+    related:
+    - {fileID: 4932915874522125848}
+    - {fileID: 5102485650304717373}
+    - {fileID: 3467424928745784024}
+    - {fileID: 7103308287876740070}
+    - {fileID: 7487447739833645462}
+    - {fileID: 1071458363}
+    - {fileID: 2015647330}
+    preview: 0
+    limitation: 'Progress trigger only: preview Stage2SkyCutscene for its presentation.'
+  - id: f5ee9c98998a4e2385ad959ff9b15b94
+    mission: "02 \uC218\uC0DD\uC2DD\uBB3C"
+    title: "\uD558\uB298 / \uC2DD\uC0DD / \uBB3C\uACE0\uAE30 \uBCF5\uC6D0"
+    controller: {fileID: 1071458363}
+    related:
+    - {fileID: 1590983932}
+    - {fileID: 485755889}
+    - {fileID: 1032535377}
+    - {fileID: 847556577}
+    - {fileID: 1281578740}
+    - {fileID: 2029874718}
+    - {fileID: 1071458361}
+    - {fileID: 2015647332}
+    preview: 3
+    limitation: Local presentation preview; progress callbacks suppressed; captured
+      state restored.
+  - id: 1b5ad7145b1b4ffaac1260f6b3a9a82a
+    mission: "03 \uBFCC\uB9AC \uCC3E\uAE30"
+    title: "\uBFCC\uB9AC \uBC1C\uACAC \uC548\uB0B4 \uC774\uB3D9"
+    controller: {fileID: 297493358}
+    related:
+    - {fileID: 2014216459}
+    - {fileID: 66636755}
+    - {fileID: 812878830}
+    - {fileID: 297493360}
+    - {fileID: 297493357}
+    - {fileID: 784213467}
+    - {fileID: 1209978440}
+    preview: 3
+    limitation: Local presentation preview; progress callbacks suppressed; captured
+      state restored.
+  - id: 7dc7241267fd46779d0a3ebc181a7144
+    mission: "04 \uBFCC\uB9AC \uD65C\uC131\uD654"
+    title: "\uBFCC\uB9AC \uD65C\uC131\uD654 \uC644\uB8CC"
+    controller: {fileID: 1209978440}
+    related:
+    - {fileID: 3584232257084329189}
+    - {fileID: 2419555480645143381}
+    - {fileID: 8847412129992813064}
+    - {fileID: 297493358}
+    - {fileID: 1209978438}
+    - {fileID: 38449049}
+    - {fileID: 784213467}
+    - {fileID: 38449048}
+    - {fileID: 533999902}
+    - {fileID: 38449047}
+    - {fileID: 85516692}
+    - {fileID: 1209978441}
+    preview: 0
+    limitation: 'Progress orchestrator only: preview RootDiscoveryCutscene / Stage2TeleporterCutscene.'
+  - id: c699cdaa29ee4737b70ba912786eefcb
+    mission: "\uC804\uD658"
+    title: "Stage 3 \uD154\uB808\uD3EC\uD130 \uC548\uB0B4"
+    controller: {fileID: 293672158}
+    related:
+    - {fileID: 591497908}
+    - {fileID: 1691594591}
+    - {fileID: 3439092424704079060}
+    - {fileID: 2167655182923821198}
+    - {fileID: 293672157}
+    preview: 3
+    limitation: Local presentation preview; progress callbacks suppressed; captured
+      state restored.
+--- !u!4 &2038439350
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2038439348}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children:
+  - {fileID: 1532889827}
+  - {fileID: 1705064763}
+  - {fileID: 583720627}
+  - {fileID: 359862530}
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!4 &2053656011 stripped
 Transform:
   m_CorrespondingSourceObject: {fileID: 2504747032130964032, guid: 6e70c9efcf279974fa65bb3d78bd8ea0, type: 3}
@@ -19827,7 +20130,7 @@ MonoBehaviour:
   m_Enabled: 0
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 5fea29bb7c508c244a1f805a5fd3fc4d, type: 3}
-  m_Name: 
+  m_Name:
   m_EditorClassIdentifier: Assembly-CSharp::Outline
 --- !u!114 &138818334960233399 stripped
 MonoBehaviour:
@@ -19838,7 +20141,7 @@ MonoBehaviour:
   m_Enabled: 0
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 5fea29bb7c508c244a1f805a5fd3fc4d, type: 3}
-  m_Name: 
+  m_Name:
   m_EditorClassIdentifier: Assembly-CSharp::Outline
 --- !u!114 &268956743724149149 stripped
 MonoBehaviour:
@@ -19849,7 +20152,7 @@ MonoBehaviour:
   m_Enabled: 0
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 5fea29bb7c508c244a1f805a5fd3fc4d, type: 3}
-  m_Name: 
+  m_Name:
   m_EditorClassIdentifier: Assembly-CSharp::Outline
 --- !u!4 &767956819340296017 stripped
 Transform:
@@ -20016,7 +20319,7 @@ MonoBehaviour:
   m_Enabled: 0
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 5fea29bb7c508c244a1f805a5fd3fc4d, type: 3}
-  m_Name: 
+  m_Name:
   m_EditorClassIdentifier: Assembly-CSharp::Outline
 --- !u!114 &1205815284635559702 stripped
 MonoBehaviour:
@@ -20027,7 +20330,7 @@ MonoBehaviour:
   m_Enabled: 0
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 5fea29bb7c508c244a1f805a5fd3fc4d, type: 3}
-  m_Name: 
+  m_Name:
   m_EditorClassIdentifier: Assembly-CSharp::Outline
 --- !u!1 &2167655182923821198 stripped
 GameObject:
@@ -20043,7 +20346,7 @@ MonoBehaviour:
   m_Enabled: 0
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 5fea29bb7c508c244a1f805a5fd3fc4d, type: 3}
-  m_Name: 
+  m_Name:
   m_EditorClassIdentifier: Assembly-CSharp::Outline
 --- !u!1 &2348125576489890620 stripped
 GameObject:
@@ -20059,7 +20362,7 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 271619468f0a28248bc0381b0d527aca, type: 3}
-  m_Name: 
+  m_Name:
   m_EditorClassIdentifier: Assembly-CSharp::RootActivation
 --- !u!114 &2691619773094579240 stripped
 MonoBehaviour:
@@ -20070,7 +20373,7 @@ MonoBehaviour:
   m_Enabled: 0
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 5fea29bb7c508c244a1f805a5fd3fc4d, type: 3}
-  m_Name: 
+  m_Name:
   m_EditorClassIdentifier: Assembly-CSharp::Outline
 --- !u!114 &2847596750309903725 stripped
 MonoBehaviour:
@@ -20081,7 +20384,7 @@ MonoBehaviour:
   m_Enabled: 0
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 5fea29bb7c508c244a1f805a5fd3fc4d, type: 3}
-  m_Name: 
+  m_Name:
   m_EditorClassIdentifier: Assembly-CSharp::Outline
 --- !u!82 &2946867304344408260 stripped
 AudioSource:
@@ -20102,7 +20405,7 @@ MonoBehaviour:
   m_Enabled: 0
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 5fea29bb7c508c244a1f805a5fd3fc4d, type: 3}
-  m_Name: 
+  m_Name:
   m_EditorClassIdentifier: Assembly-CSharp::Outline
 --- !u!1 &3439092424704079060 stripped
 GameObject:
@@ -20118,7 +20421,7 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: bf6f5964668042041ac95c84a60bba0a, type: 3}
-  m_Name: 
+  m_Name:
   m_EditorClassIdentifier: Assembly-CSharp::PetalRhythmMission
 --- !u!114 &3584232257084329189 stripped
 MonoBehaviour:
@@ -20129,7 +20432,7 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 271619468f0a28248bc0381b0d527aca, type: 3}
-  m_Name: 
+  m_Name:
   m_EditorClassIdentifier: Assembly-CSharp::RootActivation
 --- !u!4 &4036641004986464861 stripped
 Transform:
@@ -20145,7 +20448,7 @@ MonoBehaviour:
   m_Enabled: 0
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 5fea29bb7c508c244a1f805a5fd3fc4d, type: 3}
-  m_Name: 
+  m_Name:
   m_EditorClassIdentifier: Assembly-CSharp::Outline
 --- !u!114 &4932915874522125848 stripped
 MonoBehaviour:
@@ -20156,7 +20459,7 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: bf6f5964668042041ac95c84a60bba0a, type: 3}
-  m_Name: 
+  m_Name:
   m_EditorClassIdentifier: Assembly-CSharp::PetalRhythmMission
 --- !u!114 &4990291201613590266 stripped
 MonoBehaviour:
@@ -20167,7 +20470,7 @@ MonoBehaviour:
   m_Enabled: 0
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 5fea29bb7c508c244a1f805a5fd3fc4d, type: 3}
-  m_Name: 
+  m_Name:
   m_EditorClassIdentifier: Assembly-CSharp::Outline
 --- !u!114 &5102485650304717373 stripped
 MonoBehaviour:
@@ -20178,7 +20481,7 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: bf6f5964668042041ac95c84a60bba0a, type: 3}
-  m_Name: 
+  m_Name:
   m_EditorClassIdentifier: Assembly-CSharp::PetalRhythmMission
 --- !u!114 &5238815411354147165 stripped
 MonoBehaviour:
@@ -20189,7 +20492,7 @@ MonoBehaviour:
   m_Enabled: 0
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 5fea29bb7c508c244a1f805a5fd3fc4d, type: 3}
-  m_Name: 
+  m_Name:
   m_EditorClassIdentifier: Assembly-CSharp::Outline
 --- !u!114 &5387677087897154290 stripped
 MonoBehaviour:
@@ -20200,7 +20503,7 @@ MonoBehaviour:
   m_Enabled: 0
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 5fea29bb7c508c244a1f805a5fd3fc4d, type: 3}
-  m_Name: 
+  m_Name:
   m_EditorClassIdentifier: Assembly-CSharp::Outline
 --- !u!114 &5628192244594927692 stripped
 MonoBehaviour:
@@ -20211,7 +20514,7 @@ MonoBehaviour:
   m_Enabled: 0
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 5fea29bb7c508c244a1f805a5fd3fc4d, type: 3}
-  m_Name: 
+  m_Name:
   m_EditorClassIdentifier: Assembly-CSharp::Outline
 --- !u!114 &6044945735310111124 stripped
 MonoBehaviour:
@@ -20222,7 +20525,7 @@ MonoBehaviour:
   m_Enabled: 0
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 5fea29bb7c508c244a1f805a5fd3fc4d, type: 3}
-  m_Name: 
+  m_Name:
   m_EditorClassIdentifier: Assembly-CSharp::Outline
 --- !u!82 &6138355318652509960 stripped
 AudioSource:
@@ -20336,7 +20639,7 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: e06d3f29d2ce1c34981bdbfc50e21ba6, type: 3}
-  m_Name: 
+  m_Name:
   m_EditorClassIdentifier: Assembly-CSharp::StumpEmissionOutline
   targets:
   - {fileID: 1842442431}
@@ -20354,7 +20657,7 @@ MonoBehaviour:
   m_Enabled: 0
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 5fea29bb7c508c244a1f805a5fd3fc4d, type: 3}
-  m_Name: 
+  m_Name:
   m_EditorClassIdentifier: Assembly-CSharp::Outline
 --- !u!64 &6510632527487161615
 MeshCollider:
@@ -21050,7 +21353,7 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: -1552182283, guid: e725a070cec140c4caffb81624c8c787, type: 3}
-  m_Name: 
+  m_Name:
   m_EditorClassIdentifier: Fusion.Runtime.dll::Fusion.NetworkObject
   SortKey: 635941492
   ObjectInterest: 1
@@ -21073,7 +21376,7 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: -1552182283, guid: e725a070cec140c4caffb81624c8c787, type: 3}
-  m_Name: 
+  m_Name:
   m_EditorClassIdentifier: Fusion.Runtime.dll::Fusion.NetworkObject
   SortKey: 3909840434
   ObjectInterest: 1
@@ -21132,7 +21435,7 @@ MonoBehaviour:
   m_Enabled: 0
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 5fea29bb7c508c244a1f805a5fd3fc4d, type: 3}
-  m_Name: 
+  m_Name:
   m_EditorClassIdentifier: Assembly-CSharp::Outline
 --- !u!82 &6958329325592777881 stripped
 AudioSource:
@@ -21246,7 +21549,7 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: e06d3f29d2ce1c34981bdbfc50e21ba6, type: 3}
-  m_Name: 
+  m_Name:
   m_EditorClassIdentifier: Assembly-CSharp::StumpEmissionOutline
   targets:
   - {fileID: 1842442434}
@@ -21269,7 +21572,7 @@ MonoBehaviour:
   m_Enabled: 0
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 5fea29bb7c508c244a1f805a5fd3fc4d, type: 3}
-  m_Name: 
+  m_Name:
   m_EditorClassIdentifier: Assembly-CSharp::Outline
 --- !u!114 &7017534422153520473 stripped
 MonoBehaviour:
@@ -21280,7 +21583,7 @@ MonoBehaviour:
   m_Enabled: 0
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 5fea29bb7c508c244a1f805a5fd3fc4d, type: 3}
-  m_Name: 
+  m_Name:
   m_EditorClassIdentifier: Assembly-CSharp::Outline
 --- !u!1 &7103308287876740070 stripped
 GameObject:
@@ -21296,7 +21599,7 @@ MonoBehaviour:
   m_Enabled: 0
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 5fea29bb7c508c244a1f805a5fd3fc4d, type: 3}
-  m_Name: 
+  m_Name:
   m_EditorClassIdentifier: Assembly-CSharp::Outline
 --- !u!114 &7412315396519109763 stripped
 MonoBehaviour:
@@ -21307,7 +21610,7 @@ MonoBehaviour:
   m_Enabled: 0
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 5fea29bb7c508c244a1f805a5fd3fc4d, type: 3}
-  m_Name: 
+  m_Name:
   m_EditorClassIdentifier: Assembly-CSharp::Outline
 --- !u!4 &7487447739833645462 stripped
 Transform:
@@ -21323,7 +21626,7 @@ MonoBehaviour:
   m_Enabled: 0
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 5fea29bb7c508c244a1f805a5fd3fc4d, type: 3}
-  m_Name: 
+  m_Name:
   m_EditorClassIdentifier: Assembly-CSharp::Outline
 --- !u!1 &7640724911975524352 stripped
 GameObject:
@@ -21339,7 +21642,7 @@ MonoBehaviour:
   m_Enabled: 0
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 5fea29bb7c508c244a1f805a5fd3fc4d, type: 3}
-  m_Name: 
+  m_Name:
   m_EditorClassIdentifier: Assembly-CSharp::Outline
 --- !u!82 &8031161551937660904 stripped
 AudioSource:
@@ -21375,7 +21678,7 @@ MonoBehaviour:
   m_Enabled: 0
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 5fea29bb7c508c244a1f805a5fd3fc4d, type: 3}
-  m_Name: 
+  m_Name:
   m_EditorClassIdentifier: Assembly-CSharp::Outline
 --- !u!114 &8411498953405498185 stripped
 MonoBehaviour:
@@ -21386,7 +21689,7 @@ MonoBehaviour:
   m_Enabled: 0
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 5fea29bb7c508c244a1f805a5fd3fc4d, type: 3}
-  m_Name: 
+  m_Name:
   m_EditorClassIdentifier: Assembly-CSharp::Outline
 --- !u!82 &8413807536539330338 stripped
 AudioSource:
@@ -21402,7 +21705,7 @@ MonoBehaviour:
   m_Enabled: 0
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 5fea29bb7c508c244a1f805a5fd3fc4d, type: 3}
-  m_Name: 
+  m_Name:
   m_EditorClassIdentifier: Assembly-CSharp::Outline
 --- !u!4 &8662634784888422244 stripped
 Transform:
@@ -21418,7 +21721,7 @@ MonoBehaviour:
   m_Enabled: 0
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 5fea29bb7c508c244a1f805a5fd3fc4d, type: 3}
-  m_Name: 
+  m_Name:
   m_EditorClassIdentifier: Assembly-CSharp::Outline
 --- !u!82 &8788164562827544077 stripped
 AudioSource:
@@ -21434,7 +21737,7 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 271619468f0a28248bc0381b0d527aca, type: 3}
-  m_Name: 
+  m_Name:
   m_EditorClassIdentifier: Assembly-CSharp::RootActivation
 --- !u!82 &8847412129992813065
 AudioSource:
@@ -21543,7 +21846,7 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: e06d3f29d2ce1c34981bdbfc50e21ba6, type: 3}
-  m_Name: 
+  m_Name:
   m_EditorClassIdentifier: Assembly-CSharp::StumpEmissionOutline
   targets:
   - {fileID: 1842442428}
@@ -21564,9 +21867,6 @@ SceneRoots:
   - {fileID: 1888650204}
   - {fileID: 1541650496}
   - {fileID: 395063642}
-  - {fileID: 1071458362}
-  - {fileID: 293672159}
-  - {fileID: 1705289848}
   - {fileID: 156923187}
   - {fileID: 2008792263}
   - {fileID: 1127815670}
@@ -21576,5 +21876,5 @@ SceneRoots:
   - {fileID: 1024691415}
   - {fileID: 1674986082}
   - {fileID: 870000000000000002}
-  - {fileID: 297493359}
   - {fileID: 512514267}
+  - {fileID: 2038439350}

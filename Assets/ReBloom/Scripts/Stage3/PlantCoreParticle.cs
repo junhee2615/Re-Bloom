@@ -169,6 +169,9 @@ public class PlantCoreParticle : MonoBehaviour
         go.transform.SetPositionAndRotation(worldPos, Quaternion.identity);
 
         var ps = go.AddComponent<ParticleSystem>();
+        // AddComponent can auto-play immediately; configure the audited Preview before emission.
+        if (ReBloom.Cutscenes.CutscenePreviewContext.IsActive)
+            ps.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
 
         // Main
         var main = ps.main;

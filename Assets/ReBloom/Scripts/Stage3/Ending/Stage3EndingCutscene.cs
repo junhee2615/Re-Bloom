@@ -513,7 +513,7 @@ public class Stage3EndingCutscene : MonoBehaviour
 
         // 엔딩부터는 역할별 감각 제약이 없다 — mental의 검은 블러, ear의 먹먹한 소리를 걷는다.
         // 다시 제약으로 돌아가지 않는다(엔딩은 크레딧으로 끝난다).
-        resonance.ClearSensoryConstraints();
+        if (!ReBloom.Cutscenes.CutscenePreviewContext.IsActive) resonance.ClearSensoryConstraints();
 
         // 엔딩부터는 미션 강조 Outline을 모두 끈다(강조 스크립트가 다시 켜도 Update에서 계속 끈다)
         outlinesOff = true;
@@ -550,10 +550,11 @@ public class Stage3EndingCutscene : MonoBehaviour
 
         UpdateWalkCenter();
 
-        onEndingStarted?.Invoke();
+        if (!ReBloom.Cutscenes.CutscenePreviewContext.IsActive) onEndingStarted?.Invoke();
 
         // 완료된 강이 최종 상태가 아니면 상태만 맞춘다(이벤트·컷씬 재생 없음)
-        ReBloom.Water.RiverbedMissionNet.RepairCompletedRiverForEnding();
+        if (!ReBloom.Cutscenes.CutscenePreviewContext.IsActive)
+            ReBloom.Water.RiverbedMissionNet.RepairCompletedRiverForEnding();
 
         StartRestoredBgm();
         director.Play();
@@ -587,7 +588,10 @@ public class Stage3EndingCutscene : MonoBehaviour
 #if UNITY_EDITOR
         editorTestRun = false;
 #endif
-        onEndingFinished?.Invoke();
+        if (!ReBloom.Cutscenes.CutscenePreviewContext.IsActive) onEndingFinished?.Invoke();
+
+        // Credits are a separately selectable presentation in the unified Preview queue.
+        if (ReBloom.Cutscenes.CutscenePreviewContext.IsActive) yield break;
 
         // 4. 검은 화면에서 엔딩 크레딧으로. 크레딧이 카메라를 검은 배경 + 크레딧만 그리도록 바꾼 뒤
         //    검은 덮개를 걷는다 — 크레딧은 스스로 페이드인한다.

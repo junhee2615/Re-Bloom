@@ -1,0 +1,249 @@
+{
+    "stages": [
+        {
+            "stage": "Stage3",
+            "entries": [
+                {
+                    "id": "37ac153d06e442d880109ea49c1e7a2a",
+                    "mission": "01 태양광",
+                    "title": "패널별 복구 (4개 촬영점)",
+                    "controllerType": "SolarPanelRepairCutscene",
+                    "path": "CutsceneManager/01 태양광/SolarPanelRepairCutsceneManager",
+                    "globalId": "GlobalObjectId_V1-2-a0fa7fe39f54be04eacb99cd56d6aff7-1600850867-0",
+                    "limitation": "Local presentation preview; progress callbacks suppressed; captured state restored.",
+                    "preview": 3
+                },
+                {
+                    "id": "b0a1612aff3b4d10b53b5d7f580552d0",
+                    "mission": "01 태양광",
+                    "title": "전체 시설 복원",
+                    "controllerType": "SolarFacilityClearCutscene",
+                    "path": "CutsceneManager/01 태양광/SolarFacilityClearCutsceneManager",
+                    "globalId": "GlobalObjectId_V1-2-a0fa7fe39f54be04eacb99cd56d6aff7-2070407849-0",
+                    "limitation": "Local presentation preview; progress callbacks suppressed; captured state restored.",
+                    "preview": 3
+                },
+                {
+                    "id": "ad15d010d2a64485af9493a827a42a20",
+                    "mission": "01 태양광",
+                    "title": "시설 텔레포터 안내",
+                    "controllerType": "Stage3TeleporterCutscene",
+                    "path": "CutsceneManager/01 태양광/Stage3TeleporterCutsceneManager",
+                    "globalId": "GlobalObjectId_V1-2-a0fa7fe39f54be04eacb99cd56d6aff7-660347104-0",
+                    "limitation": "Local presentation preview; progress callbacks suppressed; captured state restored.",
+                    "preview": 3
+                },
+                {
+                    "id": "0bfbdb379358497ab974358df710985d",
+                    "mission": "02 수변",
+                    "title": "강 복원",
+                    "controllerType": "Stage3RiverCutscene",
+                    "path": "CutScene/RiverbedCutscene",
+                    "globalId": "GlobalObjectId_V1-2-a0fa7fe39f54be04eacb99cd56d6aff7-1251501034-0",
+                    "limitation": "Local presentation preview; progress callbacks suppressed; captured state restored.",
+                    "preview": 3
+                },
+                {
+                    "id": "51dec894ff354920ad648cb4ac489ea6",
+                    "mission": "02 수변",
+                    "title": "수변 텔레포터 안내",
+                    "controllerType": "WaterfrontTeleporterCutscene",
+                    "path": "CutsceneManager/02 수변/WaterfrontTeleporterCutsceneManager",
+                    "globalId": "GlobalObjectId_V1-2-a0fa7fe39f54be04eacb99cd56d6aff7-1642782723-0",
+                    "limitation": "Local presentation preview; progress callbacks suppressed; captured state restored.",
+                    "preview": 3
+                },
+                {
+                    "id": "7f2990113304430a9714248881dd5d63",
+                    "mission": "03-1 물 코어",
+                    "title": "물줄기 복원 관찰",
+                    "controllerType": "WaterCoreClearCutscene",
+                    "path": "CutsceneManager/03-1 물 코어/WaterCoreClearCutsceneManager",
+                    "globalId": "GlobalObjectId_V1-2-a0fa7fe39f54be04eacb99cd56d6aff7-2092242697-0",
+                    "limitation": "Local presentation preview; progress callbacks suppressed; captured state restored.",
+                    "preview": 1
+                },
+                {
+                    "id": "689409d5ee634d2893f0c5bbba1560bf",
+                    "mission": "03-2 식물 코어",
+                    "title": "씨앗 흡수 / 새싹 성장",
+                    "controllerType": "PlantCoreClearCutscene",
+                    "path": "CutsceneManager/03-2 식물 코어/PlantCoreClearCutsceneManager",
+                    "globalId": "GlobalObjectId_V1-2-a0fa7fe39f54be04eacb99cd56d6aff7-916568387-0",
+                    "limitation": "Local presentation preview; progress callbacks suppressed; captured state restored.",
+                    "preview": 2
+                },
+                {
+                    "id": "194fb1a6e5254e059eb2aa05bbf50118",
+                    "mission": "03-3 전기 코어",
+                    "title": "전기 코어 활성화",
+                    "controllerType": "ElectricityClearEffect",
+                    "path": "Stage3_Environment/Mission3/ElectricityCore",
+                    "globalId": "GlobalObjectId_V1-2-a0fa7fe39f54be04eacb99cd56d6aff7-1798272098-0",
+                    "limitation": "Local presentation preview; progress callbacks suppressed; captured state restored.",
+                    "preview": 3
+                },
+                {
+                    "id": "2168b388276a4fbaaebcc9038b57678a",
+                    "mission": "03-3 온실",
+                    "title": "물 / 꽃 / 나무 복원",
+                    "controllerType": "GreenhouseClearCutscene",
+                    "path": "CutsceneManager/03-3 온실/GreenhouseClearCutsceneManager",
+                    "globalId": "GlobalObjectId_V1-2-a0fa7fe39f54be04eacb99cd56d6aff7-685917227-0",
+                    "limitation": "Local presentation preview; progress callbacks suppressed; captured state restored.",
+                    "preview": 3
+                },
+                {
+                    "id": "981aca1f673a4d47b12ed41d3d807f4c",
+                    "mission": "엔딩",
+                    "title": "배우 / 공명 / 최종 복원 Timeline",
+                    "controllerType": "Stage3EndingCutscene",
+                    "path": "CutsceneManager/엔딩/Stage3Ending",
+                    "globalId": "GlobalObjectId_V1-2-a0fa7fe39f54be04eacb99cd56d6aff7-1181329816-0",
+                    "limitation": "Local presentation preview; progress callbacks suppressed; captured state restored.",
+                    "preview": 3
+                },
+                {
+                    "id": "b63253590cd54a738636f94846138d9d",
+                    "mission": "엔딩",
+                    "title": "크레딧 / 손 흔들기",
+                    "controllerType": "EndingCredits",
+                    "path": "CutsceneManager/엔딩/Stage3Ending/Credits",
+                    "globalId": "GlobalObjectId_V1-2-a0fa7fe39f54be04eacb99cd56d6aff7-1402407049-0",
+                    "limitation": "Local presentation preview; progress callbacks suppressed; captured state restored.",
+                    "preview": 3
+                },
+                {
+                    "id": "9f2b2928eb4c40b78aa7825d54dbdb66",
+                    "mission": "기존 별도 Timeline",
+                    "title": "EndingScene_DirectorTimeline",
+                    "controllerType": "PlayableDirector",
+                    "path": "EndingScene_Director",
+                    "globalId": "GlobalObjectId_V1-2-a0fa7fe39f54be04eacb99cd56d6aff7-1029091122-0",
+                    "limitation": "Legacy Timeline has unbound animation tracks. No binding is guessed.",
+                    "preview": 0
+                }
+            ]
+        },
+        {
+            "stage": "Stage2",
+            "entries": [
+                {
+                    "id": "c4fcf662915c46078341e12d4fe6e1ff",
+                    "mission": "01 수로",
+                    "title": "수로 정화 / 수위 상승",
+                    "controllerType": "Mission1ClearCutscene",
+                    "path": "CutsceneManager/01 수로/Mission1ClearCutscene",
+                    "globalId": "GlobalObjectId_V1-2-77aecee7150eae144b1be79cde14bec3-1705289849-0",
+                    "limitation": "Local presentation preview; progress callbacks suppressed; captured state restored.",
+                    "preview": 3
+                },
+                {
+                    "id": "03da6f0d8a8a493c900dbd2883e18bda",
+                    "mission": "02 수생식물",
+                    "title": "식물 미션 클리어 트리거",
+                    "controllerType": "PlantClearSequence",
+                    "path": "Manager/PlantClearCutscene",
+                    "globalId": "GlobalObjectId_V1-2-77aecee7150eae144b1be79cde14bec3-2015647332-0",
+                    "limitation": "Progress trigger only: preview Stage2SkyCutscene for its presentation.",
+                    "preview": 0
+                },
+                {
+                    "id": "f5ee9c98998a4e2385ad959ff9b15b94",
+                    "mission": "02 수생식물",
+                    "title": "하늘 / 식생 / 물고기 복원",
+                    "controllerType": "Stage2SkyCutscene",
+                    "path": "CutsceneManager/02 수생식물/Stage2SkyCutscene_Setup",
+                    "globalId": "GlobalObjectId_V1-2-77aecee7150eae144b1be79cde14bec3-1071458363-0",
+                    "limitation": "Local presentation preview; progress callbacks suppressed; captured state restored.",
+                    "preview": 3
+                },
+                {
+                    "id": "1b5ad7145b1b4ffaac1260f6b3a9a82a",
+                    "mission": "03 뿌리 찾기",
+                    "title": "뿌리 발견 안내 이동",
+                    "controllerType": "RootDiscoveryCutscene",
+                    "path": "CutsceneManager/03 뿌리 찾기/RootDiscoveryCutscene",
+                    "globalId": "GlobalObjectId_V1-2-77aecee7150eae144b1be79cde14bec3-297493358-0",
+                    "limitation": "Local presentation preview; progress callbacks suppressed; captured state restored.",
+                    "preview": 3
+                },
+                {
+                    "id": "7dc7241267fd46779d0a3ebc181a7144",
+                    "mission": "04 뿌리 활성화",
+                    "title": "뿌리 활성화 완료",
+                    "controllerType": "RootMissionManager",
+                    "path": "Manager/RootMissionManager",
+                    "globalId": "GlobalObjectId_V1-2-77aecee7150eae144b1be79cde14bec3-1209978440-0",
+                    "limitation": "Progress orchestrator only: preview RootDiscoveryCutscene / Stage2TeleporterCutscene.",
+                    "preview": 0
+                },
+                {
+                    "id": "c699cdaa29ee4737b70ba912786eefcb",
+                    "mission": "전환",
+                    "title": "Stage 3 텔레포터 안내",
+                    "controllerType": "Stage2TeleporterCutscene",
+                    "path": "CutsceneManager/전환/Stage2TeleporterCutscene_Setup",
+                    "globalId": "GlobalObjectId_V1-2-77aecee7150eae144b1be79cde14bec3-293672158-0",
+                    "limitation": "Local presentation preview; progress callbacks suppressed; captured state restored.",
+                    "preview": 3
+                }
+            ]
+        },
+        {
+            "stage": "Stage1",
+            "entries": [
+                {
+                    "id": "c3c06be5b00746cc94f08f6a11c31c4f",
+                    "mission": "01 발전기",
+                    "title": "발전기 클리어 효과",
+                    "controllerType": "GeneratorMissionManager",
+                    "path": "Objects/FuelGenerator/GeneratorMissionManager",
+                    "globalId": "GlobalObjectId_V1-2-defbe7cee6e959c4183d1f96f032666b-2137793881338916370-1816355870798395942",
+                    "limitation": "Progress trigger only: generators set networked completion; no standalone presentation.",
+                    "preview": 0
+                },
+                {
+                    "id": "9fe70949a5674a4aa020f9d6745d072e",
+                    "mission": "02 밸브",
+                    "title": "밸브 완료 / 물 소리",
+                    "controllerType": "ValveMissionManager",
+                    "path": "Objects/ValveMissionPrefab/ValveMissionManager",
+                    "globalId": "GlobalObjectId_V1-2-defbe7cee6e959c4183d1f96f032666b-913590143948483118-1777988962",
+                    "limitation": "Local presentation preview; progress callbacks suppressed; captured state restored.",
+                    "preview": 3
+                },
+                {
+                    "id": "e9eee3a2db8f4635ab5bcdc871d583da",
+                    "mission": "03 배전반",
+                    "title": "복원 / 기차 문 개방",
+                    "controllerType": "LeverMissionManager",
+                    "path": "Objects/DistributionBoardMissionPrefab/LeverMissionManager",
+                    "globalId": "GlobalObjectId_V1-2-defbe7cee6e959c4183d1f96f032666b-7594905293284975969-199331406",
+                    "limitation": "Local presentation preview; progress callbacks suppressed; captured state restored.",
+                    "preview": 3
+                },
+                {
+                    "id": "bce3a9a7c65e42baba808f92f1f2252c",
+                    "mission": "03 배전반",
+                    "title": "Stage 1 복원 Timeline",
+                    "controllerType": "Stage1XRCutsceneRigFollower",
+                    "path": "CutsceneManager/03 배전반/Stage1ClearCutscene_Setup",
+                    "globalId": "GlobalObjectId_V1-2-defbe7cee6e959c4183d1f96f032666b-1288101683-0",
+                    "limitation": "Local presentation preview; progress callbacks suppressed; captured state restored.",
+                    "preview": 3
+                },
+                {
+                    "id": "9a116d2ace9b42619017ee71e6a0a87b",
+                    "mission": "전환",
+                    "title": "기차 출발 → Stage 2",
+                    "controllerType": "TrainDepartureManager",
+                    "path": "Train/TrainFloor",
+                    "globalId": "GlobalObjectId_V1-2-defbe7cee6e959c4183d1f96f032666b-1645341428-0",
+                    "limitation": "Local presentation preview; progress callbacks suppressed; captured state restored.",
+                    "preview": 3
+                }
+            ]
+        }
+    ]
+}

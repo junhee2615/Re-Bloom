@@ -241,7 +241,7 @@ public class WaterfrontTeleporterCutscene : MonoBehaviour
             RestorePreviewVfxStates();
 
         previewPlayback = false;
-        CutsceneFinished?.Invoke();
+        if (!ReBloom.Cutscenes.CutscenePreviewContext.IsActive) CutsceneFinished?.Invoke();
     }
 
     /// <summary>
@@ -281,7 +281,7 @@ public class WaterfrontTeleporterCutscene : MonoBehaviour
 
         isPlaying = false;
         Log("PlayInSequenceRoutine 종료");
-        CutsceneFinished?.Invoke();
+        if (!ReBloom.Cutscenes.CutscenePreviewContext.IsActive) CutsceneFinished?.Invoke();
     }
 
     internal void ActivateForLateJoin()
@@ -313,7 +313,7 @@ public class WaterfrontTeleporterCutscene : MonoBehaviour
         Log("DebugForceActivate: 컷씬 생략, 텔레포터 강제 활성화");
         ResolveTeleporterVfxObjects();
         ActivateTeleporter();
-        CutsceneFinished?.Invoke();
+        if (!ReBloom.Cutscenes.CutscenePreviewContext.IsActive) CutsceneFinished?.Invoke();
     }
 
 
