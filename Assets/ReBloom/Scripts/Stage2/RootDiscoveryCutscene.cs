@@ -12,6 +12,10 @@ public sealed class RootDiscoveryCutscene : MonoBehaviour
     [SerializeField] private Camera shotCamera;
     [SerializeField] private Transform shotEnd;
     [SerializeField] private GameObject missionCanvas;
+    [Tooltip(
+        "UI 패널과 함께 보여줄 기준점(예: 첫 번째 뿌리). 비워두면 패널만 바라본다. " +
+        "패널 중심과 이 지점의 중점을 LookAt 대상으로 써서 둘 다 프레임 안에 들어오게 한다.")]
+    [SerializeField] private Transform rootFocus;
     [Header("동적 이동 (시작 전 대기는 RootMissionManager의 Guidance Start Delay)")]
     [SerializeField, Min(0.1f)] private float preferredTravelDuration = 6.5f;
     [SerializeField, Min(0.01f)] private float maxMovementSpeed = 9f;
@@ -215,15 +219,23 @@ public sealed class RootDiscoveryCutscene : MonoBehaviour
         if (!outputActive || shotCamera == null || ResolvedLocalCamera == null) return;
         if (xrDisplay != null && xrDisplay.running) StereoCalibrated = false;
         // TrackedPoseDriver는 원래 HMD에서 계속 실행된다. 렌더링 시점만 추적 델타를 합성한다.
-        Quaternion offset = shotRotation * Quaternion.Inverse(CapturedStartRotation);
+        // offset은 반드시 Yaw만 담아야 한다. shotRotation/CapturedStartRotation의 Pitch/Roll까지
+        // 포함해 역변환하면(이전 버그), 캡처 시점에 플레이어가 아래를 보고 있었거나 Shot 자체에
+        // Pitch가 있을 때 그 Pitch/Roll이 플레이어의 실시간 헤드 트래킹에 섞여 들어가
+        // "앞을 보는데 바닥이 보이는" 증상과 위치 보정(아래 delta)의 높이 왜곡을 동시에 일으킨다.
+        Quaternion offset = YawOnlyDelta(shotRotation, CapturedStartRotation);
         shotCamera.transform.SetPositionAndRotation(
             shotPosition + offset * (ResolvedLocalCamera.transform.position - CapturedStartPosition),
             offset * ResolvedLocalCamera.transform.rotation);
         Pose renderedPose = new Pose(shotCamera.transform.position, shotCamera.transform.rotation);
         if (TryEyes(ResolvedLocalCamera, out Matrix4x4 sourceLeft, out Matrix4x4 sourceRight, out int sourceCount))
         {
-            Matrix4x4 delta = Matrix4x4.TRS(shotPosition, shotRotation, Vector3.one) *
-                Matrix4x4.TRS(CapturedStartPosition, CapturedStartRotation, Vector3.one).inverse;
+            // 실제 Quest에서는 이 스테레오 보정 경로가 최종 렌더링을 결정한다. 위와 동일한
+            // Yaw-only offset으로 구성해야 하며, 여기서 다시 shotRotation/CapturedStartRotation의
+            // 전체 회전을 쓰면 위의 수정이 무의미해진다(데스크톱 Preview는 TryEyes가 false라
+            // 이 경로를 타지 않으므로 이 버그는 데스크톱에서 재현되지 않았다).
+            Matrix4x4 delta = Matrix4x4.Translate(shotPosition) * Matrix4x4.Rotate(offset) *
+                Matrix4x4.Translate(-CapturedStartPosition);
             Matrix4x4 desiredLeft = delta * sourceLeft, desiredRight = delta * sourceRight;
             renderedPose = EyeCenter(desiredLeft, desiredRight);
             for (int i = 0; i < 2; i++)
@@ -245,6 +257,25 @@ public sealed class RootDiscoveryCutscene : MonoBehaviour
         if (fadeCanvas != null)
             fadeCanvas.transform.SetPositionAndRotation(renderedPose.position + renderedPose.rotation * fadePosition,
                 renderedPose.rotation * fadeRotation);
+    }
+
+    /// <summary>
+    /// shot과 capturedHead 각각의 수평(Yaw)만 비교해 "Yaw만" 담은 오프셋을 만든다.
+    /// Pitch/Roll은 완전히 버린다 — 그래야 플레이어의 실시간 헤드 트래킹(Pitch/Roll)이
+    /// 그대로 통과하고, 캡처 당시 플레이어가 우연히 아래/위를 보고 있었거나 Shot 자체의
+    /// Pitch가 섞여 최종 시점이나 높이를 왜곡하지 않는다.
+    /// </summary>
+    private static Quaternion YawOnlyDelta(Quaternion shot, Quaternion capturedHead)
+    {
+        Vector3 shotForward = Vector3.ProjectOnPlane(shot * Vector3.forward, Vector3.up);
+        float shotYaw = shotForward.sqrMagnitude > .000001f
+            ? Quaternion.LookRotation(shotForward.normalized, Vector3.up).eulerAngles.y
+            : shot.eulerAngles.y;
+        Vector3 headForward = Vector3.ProjectOnPlane(capturedHead * Vector3.forward, Vector3.up);
+        float headYaw = headForward.sqrMagnitude > .000001f
+            ? Quaternion.LookRotation(headForward.normalized, Vector3.up).eulerAngles.y
+            : capturedHead.eulerAngles.y;
+        return Quaternion.Euler(0f, shotYaw - headYaw, 0f);
     }
 
     private void SetShotPose(Vector3 position, Quaternion rotation)
@@ -332,6 +363,10 @@ public sealed class RootDiscoveryCutscene : MonoBehaviour
             RectTransform panel = missionCanvas.GetComponent<RectTransform>();
             focus = panel != null ? panel.TransformPoint(panel.rect.center) : missionCanvas.transform.position;
         }
+        if (rootFocus != null)
+            // 패널 중심과 뿌리 위치의 중점을 바라봐 패널만 보고 뿌리가 프레임 밖으로
+            // 잘리는 것을 막는다.
+            focus = Vector3.Lerp(focus, rootFocus.position, 0.5f);
         if (pathPlanner != null) focus = pathPlanner.GetFocusPosition(focus);
         Vector3 direction = focus - position;
         // Ignore the captured head pitch/roll. Only target elevation determines pitch.
@@ -426,6 +461,10 @@ public sealed class RootDiscoveryCutscene : MonoBehaviour
         if (cancelled) yield break;
         // Reorient only the rendered shot while black; the original HMD pose remains
         // the reference for relative tracking and stereo-eye delta reconstruction.
+        // 컷씬이 시작되는 순간 카메라의 실제 위치(CapturedStartPosition)를 기준으로 계산한다.
+        // 이동 중에는 이 값을 고정하지 않고 매 프레임 현재 카메라 위치 기준으로 다시 계산한다
+        // (아래 travel 루프 참조) — 그래야 시작부터 뿌리/패널 방향이 정면에 보이고, 이동 중에도
+        // 계속 그 방향을 향한다. 도착 지점은 결국 같은 focus를 향하므로 최종 구도는 유지된다.
         CutsceneStartRotation = PanelFacingStartRotation(CapturedStartPosition);
         visualOverride.Disable(true);
         RootDiscoveryPath.Route route = pathPlanner != null
@@ -460,8 +499,11 @@ public sealed class RootDiscoveryCutscene : MonoBehaviour
             Vector3 desiredPosition = route.Position(q);
             Vector3 next = Vector3.MoveTowards(shotPosition, desiredPosition, speed * dt * .999f);
             if (SegmentBlocked(shotPosition, next)) { LastFallbackReason = "Obstacle"; break; }
-            // Only translate the shot. ApplyOutputPose still adds relative HMD tracking.
-            SetShotPose(next, CutsceneStartRotation);
+            // 이동하는 동안 현재 카메라 위치 기준으로 focus(뿌리+패널)를 다시 바라보도록 매 프레임
+            // 갱신한다. 플레이어의 실시간 헤드 트래킹(ApplyOutputPose의 YawOnlyDelta)과는 분리된
+            // "기본 시선 방향"만 갱신하는 것이며, head의 실제 위치/회전은 여기 쓰지 않는다
+            // (헤드 트래킹 쪽으로 피드백 루프가 생기지 않는다).
+            SetShotPose(next, PanelFacingStartRotation(next));
             yield return null;
         }
         IsTravelling = false;

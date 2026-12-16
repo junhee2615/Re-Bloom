@@ -157,6 +157,10 @@ public class Stage2SkyCutscene : MonoBehaviour
     private Transform xrHead;
     private Transform xrOrigin;
 
+    // 컷씬 시작 시 실제 HMD 수평 방향을 한 번 캡처해 재생 내내 유지한다.
+    private readonly ReBloom.Cutscenes.HmdYawAlignment hmdYawAlignment =
+        new ReBloom.Cutscenes.HmdYawAlignment();
+
     private ScreenFade screenFade;
     private HardwareRig hardwareRig;
 
@@ -265,18 +269,9 @@ public class Stage2SkyCutscene : MonoBehaviour
         }
         else if (followYaw)
         {
-            Vector3 targetForward =
-                Vector3.ProjectOnPlane(
-                    currentShotRotation * Vector3.forward,
-                    Vector3.up);
-
-            if (targetForward.sqrMagnitude > 0.001f)
-            {
-                xrOrigin.rotation =
-                    Quaternion.LookRotation(
-                        targetForward.normalized,
-                        Vector3.up);
-            }
+            xrOrigin.rotation =
+                hmdYawAlignment.AlignOriginYaw(
+                    currentShotRotation);
         }
 
         // 실제 HMD 위치가 현재 컷 위치와 일치하도록
@@ -349,6 +344,7 @@ public class Stage2SkyCutscene : MonoBehaviour
         SetTutorialCanvasVisible(false);
 
         SaveOriginalXRTransform();
+        hmdYawAlignment.Capture(xrHead);
 
         // 1. 먼저 화면을 검게 만든다.
         yield return FadeOutRoutine();

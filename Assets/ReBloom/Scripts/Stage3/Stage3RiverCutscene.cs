@@ -30,6 +30,12 @@ public class Stage3RiverCutscene : MonoBehaviour
     [Tooltip("VR 멀미를 줄이려면 꺼 둔다. 끄면 위아래 시선은 플레이어가 직접 움직인다")]
     [SerializeField] private bool followPitch;
 
+    [Tooltip(
+        "카메라가 shotCamera → endPoint로 이동하는 방향(XZ 평면 투영)을 컷씬의 기본 정면(Yaw)으로 쓴다. " +
+        "이동 방향이 유효하지 않으면(endPoint 없음 등) shotCamera 자신의 방향으로 대체한다. " +
+        "Position/Pitch/Roll에는 영향을 주지 않으며, 고정 각도 오프셋은 쓰지 않는다.")]
+    [SerializeField] private bool useMovementDirectionAsFrontYaw = true;
+
     [Header("페이드")]
     [SerializeField] private float fadeDuration = 0.6f;
     [SerializeField] private float blackHold = 0.2f;
@@ -58,6 +64,9 @@ public class Stage3RiverCutscene : MonoBehaviour
     private Camera runtimeCamera;
     private Transform xrHead;
     private Transform xrOrigin;
+    // 컷씬 시작 시 실제 HMD 수평 방향을 한 번 캡처해 재생 내내 유지한다.
+    private readonly ReBloom.Cutscenes.HmdYawAlignment hmdYawAlignment =
+        new ReBloom.Cutscenes.HmdYawAlignment();
     private ScreenFade screenFade;
     private HardwareRig hardwareRig;
     private bool pendingPlay;
@@ -178,6 +187,7 @@ private IEnumerator Start()
     {
         isPlaying = true;
         SaveOriginalXRTransform();
+        hmdYawAlignment.Capture(xrHead);
 
         if (lockLocomotion && hardwareRig != null)
             hardwareRig.SetLocomotionLocked(true);
@@ -190,8 +200,14 @@ private IEnumerator Start()
             resonance.Disable(disableBuiltinFog);
 
         // 2. 검은 화면에서 시작 지점으로 이동
+        // Position/Pitch/Roll은 shotCamera/endPoint 원본 그대로 쓰고,
+        // Yaw만 "카메라가 실제로 이동하는 방향"(shotCamera → endPoint)으로 덮어써서
+        // 이동 방향 자체가 컷씬의 정면이 되도록 한다. 시작/도착 모두 같은 Yaw를 써서
+        // 이동 중 정면이 돌아가지 않는다.
         Vector3 startPosition = shotCamera.transform.position;
-        Quaternion startRotation = shotCamera.transform.rotation;
+        float frontYaw = ComputeFrontYaw(startPosition);
+        Quaternion startRotation =
+            ApplyYaw(shotCamera.transform.rotation, frontYaw);
         SetCurrentShotTransform(startPosition, startRotation);
 
         if (blackHold > 0f)
@@ -205,7 +221,7 @@ private IEnumerator Start()
         if (endPoint != null && moveDuration > 0f)
         {
             Vector3 endPosition = endPoint.position;
-            Quaternion endRotation = endPoint.rotation;
+            Quaternion endRotation = ApplyYaw(endPoint.rotation, frontYaw);
             float elapsed = 0f;
             while (elapsed < moveDuration)
             {
@@ -255,6 +271,42 @@ private IEnumerator Start()
         if (!ReBloom.Cutscenes.CutscenePreviewContext.IsActive) onCutsceneFinished?.Invoke();
     }
 
+    /// <summary>
+    /// shotCamera → endPoint 이동 방향(XZ 평면 투영)을 컷씬의 기본 정면 Yaw(도)로 계산한다.
+    /// 이동 방향이 유효하지 않으면(endPoint 없음, 이동 거리가 거의 0 등) shotCamera 자신의
+    /// 방향을 그대로 쓴다. HMD 보정은 이 값 위에 ApplyShotTransform()에서 적용된다.
+    /// </summary>
+    private float ComputeFrontYaw(Vector3 startPosition)
+    {
+        Quaternion fallbackRotation = shotCamera.transform.rotation;
+
+        if (!useMovementDirectionAsFrontYaw || endPoint == null)
+            return FallbackYaw(fallbackRotation);
+
+        Vector3 movement = Vector3.ProjectOnPlane(
+            endPoint.position - startPosition, Vector3.up);
+
+        if (movement.sqrMagnitude < 0.0001f)
+            return FallbackYaw(fallbackRotation);
+
+        return Quaternion.LookRotation(movement.normalized, Vector3.up).eulerAngles.y;
+    }
+
+    private static float FallbackYaw(Quaternion shotRotation)
+    {
+        Vector3 forward = Vector3.ProjectOnPlane(shotRotation * Vector3.forward, Vector3.up);
+        return forward.sqrMagnitude > 0.0001f
+            ? Quaternion.LookRotation(forward.normalized, Vector3.up).eulerAngles.y
+            : shotRotation.eulerAngles.y;
+    }
+
+    /// <summary>원본 회전의 Pitch/Roll은 유지하고 Yaw만 지정한 값으로 바꾼다.</summary>
+    private static Quaternion ApplyYaw(Quaternion original, float yawDegrees)
+    {
+        Vector3 euler = original.eulerAngles;
+        return Quaternion.Euler(euler.x, yawDegrees, euler.z);
+    }
+
     private void FireShotStarted()
     {
         if (shotStartedFired)
@@ -283,11 +335,7 @@ private void ApplyShotTransform()
         if (followPitch)
             xrOrigin.rotation = currentShotRotation;
         else if (followYaw)
-        {
-            Vector3 forward = Vector3.ProjectOnPlane(currentShotRotation * Vector3.forward, Vector3.up);
-            if (forward.sqrMagnitude > 0.001f)
-                xrOrigin.rotation = Quaternion.LookRotation(forward.normalized, Vector3.up);
-        }
+            xrOrigin.rotation = hmdYawAlignment.AlignOriginYaw(currentShotRotation);
 
         // 실제 HMD 위치를 컷씬 카메라 위치에 맞춘다
         xrOrigin.position += currentShotPosition - xrHead.position;

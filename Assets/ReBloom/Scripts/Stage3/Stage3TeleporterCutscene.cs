@@ -48,6 +48,9 @@ public class Stage3TeleporterCutscene : MonoBehaviour
     private Camera runtimeCamera;
     private Transform xrHead;
     private Transform xrOrigin;
+    // 컷씬 시작 시 실제 HMD 수평 방향을 한 번 캡처해 재생 내내 유지한다.
+    private readonly ReBloom.Cutscenes.HmdYawAlignment hmdYawAlignment =
+        new ReBloom.Cutscenes.HmdYawAlignment();
     private ScreenFade screenFade;
     private HardwareRig hardwareRig;
     private bool pendingPlay;
@@ -196,6 +199,7 @@ public class Stage3TeleporterCutscene : MonoBehaviour
             ? CaptureVfxInitialStates()
             : null;
         SaveOriginalXRTransform();
+        hmdYawAlignment.Capture(xrHead);
 
         if (lockLocomotion && hardwareRig != null)
             hardwareRig.SetLocomotionLocked(true);
@@ -250,6 +254,7 @@ public class Stage3TeleporterCutscene : MonoBehaviour
 
         isPlaying = true;
         SaveOriginalXRTransform();
+        hmdYawAlignment.Capture(xrHead);
 
         yield return PlayTeleporterShot();
 
@@ -396,16 +401,7 @@ public class Stage3TeleporterCutscene : MonoBehaviour
         }
         else if (followYaw)
         {
-            Vector3 forward = Vector3.ProjectOnPlane(
-                currentShotRotation * Vector3.forward,
-                Vector3.up);
-
-            if (forward.sqrMagnitude > 0.001f)
-            {
-                xrOrigin.rotation = Quaternion.LookRotation(
-                    forward.normalized,
-                    Vector3.up);
-            }
+            xrOrigin.rotation = hmdYawAlignment.AlignOriginYaw(currentShotRotation);
         }
 
         xrOrigin.position += currentShotPosition - xrHead.position;

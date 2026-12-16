@@ -21,6 +21,10 @@ public class Stage1XRCutsceneRigFollower : MonoBehaviour
     [SerializeField]
     private Transform xrHead;
 
+    // 컷씬 시작 시 실제 HMD 수평 방향을 한 번 캡처해 재생 내내 유지한다.
+    private readonly ReBloom.Cutscenes.HmdYawAlignment hmdYawAlignment =
+        new ReBloom.Cutscenes.HmdYawAlignment();
+
     [Header("Follow Settings")]
     [SerializeField]
     private bool followPosition = true;
@@ -348,25 +352,12 @@ public class Stage1XRCutsceneRigFollower : MonoBehaviour
             return;
         }
 
-        // Cinemachine Camera의 Yaw 적용
+        // Cinemachine Camera의 Yaw 적용 - 실제 HMD 수평 방향 기준으로 보정한다.
         if (followYaw)
         {
-            Vector3 targetForward =
-                Vector3.ProjectOnPlane(
-                    cutsceneCamera.forward,
-                    Vector3.up);
-
-            if (targetForward.sqrMagnitude >
-                0.001f)
-            {
-                Quaternion targetRotation =
-                    Quaternion.LookRotation(
-                        targetForward.normalized,
-                        Vector3.up);
-
-                xrOrigin.rotation =
-                    targetRotation;
-            }
+            xrOrigin.rotation =
+                hmdYawAlignment.AlignOriginYaw(
+                    cutsceneCamera.rotation);
         }
 
         // 실제 HMD 위치를
@@ -632,6 +623,7 @@ public class Stage1XRCutsceneRigFollower : MonoBehaviour
         // =================================================
 
         SaveOriginalXRTransform();
+        hmdYawAlignment.Capture(xrHead);
 
         float fadeDuration =
             cutsceneFadeFrames /
@@ -720,6 +712,7 @@ public class Stage1XRCutsceneRigFollower : MonoBehaviour
         if (!originalXRTransformSaved)
         {
             SaveOriginalXRTransform();
+            hmdYawAlignment.Capture(xrHead);
         }
 
         DisableResonanceConstraint();

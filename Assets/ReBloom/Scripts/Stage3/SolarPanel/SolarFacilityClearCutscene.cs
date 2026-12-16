@@ -118,6 +118,9 @@ namespace ReBloom.Solar
         Camera runtimeCamera;
         Transform xrHead;
         Transform xrOrigin;
+        // 컷씬 시작 시 실제 HMD 수평 방향을 한 번 캡처해 재생 내내 유지한다.
+        readonly ReBloom.Cutscenes.HmdYawAlignment hmdYawAlignment =
+            new ReBloom.Cutscenes.HmdYawAlignment();
         ScreenFade screenFade;
         HardwareRig hardwareRig;
 
@@ -390,6 +393,7 @@ namespace ReBloom.Solar
 
             resonance.Disable(true);
             SaveOriginalXRTransform();
+            hmdYawAlignment.Capture(xrHead);
             Log($"PlayRoutine: 01. XR Origin 저장 완료, pos={originalXROriginPosition}");
 
             SetCurrentShotTransform(shotPoint.position, shotPoint.rotation);
@@ -747,10 +751,7 @@ namespace ReBloom.Solar
             }
             else if (followYaw)
             {
-                Vector3 forward = Vector3.ProjectOnPlane(
-                    currentShotRotation * Vector3.forward, Vector3.up);
-                if (forward.sqrMagnitude > 0.001f)
-                    xrOrigin.rotation = Quaternion.LookRotation(forward.normalized, Vector3.up);
+                xrOrigin.rotation = hmdYawAlignment.AlignOriginYaw(currentShotRotation);
             }
 
             xrOrigin.position += (currentShotPosition + cameraPushOffset) - xrHead.position;

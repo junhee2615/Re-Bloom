@@ -267,6 +267,9 @@ public class Stage3EndingCutscene : MonoBehaviour
     private Camera runtimeCamera;
     private Transform xrHead;
     private Transform xrOrigin;
+    // 컷씬 시작 시 실제 HMD 수평 방향을 한 번 캡처해 재생 내내 유지한다.
+    private readonly ReBloom.Cutscenes.HmdYawAlignment hmdYawAlignment =
+        new ReBloom.Cutscenes.HmdYawAlignment();
     private ScreenFade screenFade;
     private CanvasGroup previewFade;
     private HardwareRig hardwareRig;
@@ -556,6 +559,7 @@ public class Stage3EndingCutscene : MonoBehaviour
         if (!ReBloom.Cutscenes.CutscenePreviewContext.IsActive)
             ReBloom.Water.RiverbedMissionNet.RepairCompletedRiverForEnding();
 
+        hmdYawAlignment.Capture(xrHead);
         StartRestoredBgm();
         director.Play();
 
@@ -1567,9 +1571,7 @@ public class Stage3EndingCutscene : MonoBehaviour
         }
         else if (followYaw)
         {
-            Vector3 forward = Vector3.ProjectOnPlane(shot.forward, Vector3.up);
-            if (forward.sqrMagnitude > 0.001f)
-                xrOrigin.rotation = Quaternion.LookRotation(forward.normalized, Vector3.up);
+            xrOrigin.rotation = hmdYawAlignment.AlignOriginYaw(shot.rotation);
         }
 
         // 실제 HMD 위치를 컷씬 카메라 위치에 맞춘다
