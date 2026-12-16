@@ -112,6 +112,12 @@ public class OpeningEnvironmentController : MonoBehaviour
     // 비동기 씬 작업(Additive Load / Unload)이 겹쳐 있을 수 있으므로 bool이 아니라 깊이로 센다.
     private int sceneOperationDepth;
 
+    // ── Opening 중 로드된 Stage 씬의 오디오 페이드 ───────────────
+    // GoToStageRoutine이 끝날 때 씬의 AudioSource 목록과 원래 볼륨을 기억한다.
+    // 다음 GoToStage/UnloadStage 전에 Clear한다.
+    private AudioSource[] stageAudioSources;
+    private float[] stageAudioOriginalVolumes;
+
     /// <summary>마지막 전환이 끝까지 성공했는지.</summary>
     public bool IsStageReady { get; private set; }
 
@@ -254,6 +260,11 @@ public class OpeningEnvironmentController : MonoBehaviour
         if (rigCamera != null)
             rigCamera.tag = MainCameraTag;
 
+        // ── Stage 오디오 억제 ───────────────────────────────────
+        // 화면은 아직 검정이므로 여기서 volume=0으로 고정한다.
+        // NarrationController가 FadeInStageAudio를 screen FadeIn과 병행 호출한다.
+        SuppressStageAudio(stageScene);
+
         IsStageReady = true;
 
         Debug.Log($"[Opening] {sceneName} ready");
@@ -300,6 +311,10 @@ public class OpeningEnvironmentController : MonoBehaviour
 
         if (string.IsNullOrEmpty(previousName))
             yield break;
+
+        // 오디오 참조를 먼저 정리한다. 씬 언로드 전에 FadeOut이 완료되어 있어야 한다.
+        stageAudioSources = null;
+        stageAudioOriginalVolumes = null;
 
         // 이전 Stage를 위해 만든 시각 사본을 먼저 치운다.
         if (propRoot != null)
@@ -880,5 +895,89 @@ public class OpeningEnvironmentController : MonoBehaviour
         }
 
         return null;
+    }
+
+    // ── Stage 오디오 Fade 헬퍼 ──────────────────────────────────
+
+    /// <summary>
+    /// 현재 로드된 Stage 씬의 모든 AudioSource를 볼륨 0으로 억제한다.
+    /// GoToStageRoutine 끝(화면이 아직 검정인 시점)에서 호출한다.
+    /// 원래 볼륨은 기억해 두었다가 FadeInStageAudio에서 목표로 쓴다.
+    /// </summary>
+    private void SuppressStageAudio(Scene scene)
+    {
+        stageAudioSources = null;
+        stageAudioOriginalVolumes = null;
+
+        if (!scene.IsValid() || !scene.isLoaded)
+            return;
+
+        var list = new List<AudioSource>();
+
+        foreach (GameObject root in scene.GetRootGameObjects())
+            list.AddRange(root.GetComponentsInChildren<AudioSource>(true));
+
+        if (list.Count == 0)
+            return;
+
+        stageAudioSources = list.ToArray();
+        stageAudioOriginalVolumes = new float[stageAudioSources.Length];
+
+        for (int i = 0; i < stageAudioSources.Length; i++)
+        {
+            stageAudioOriginalVolumes[i] = stageAudioSources[i].volume;
+            stageAudioSources[i].volume = 0f;
+        }
+    }
+
+    /// <summary>
+    /// Stage 오디오를 볼륨 0 → 원래 볼륨으로 Fade In한다.
+    /// screen FadeIn과 병행(StartCoroutine)으로 호출한다.
+    /// </summary>
+    public IEnumerator FadeInStageAudio(float duration)
+    {
+        yield return FadeStageAudio(0f, 1f, duration);
+    }
+
+    /// <summary>
+    /// Stage 오디오를 현재 볼륨 → 0으로 Fade Out한다.
+    /// screen FadeOut과 병행(StartCoroutine)으로 호출하고,
+    /// screen FadeOut이 끝난 뒤 GoToStage / UnloadStage를 호출한다.
+    /// </summary>
+    public IEnumerator FadeOutStageAudio(float duration)
+    {
+        yield return FadeStageAudio(1f, 0f, duration);
+    }
+
+    private IEnumerator FadeStageAudio(float fromFactor, float toFactor, float duration)
+    {
+        if (stageAudioSources == null)
+            yield break;
+
+        if (duration <= 0f)
+        {
+            ApplyStageAudioFactor(toFactor);
+            yield break;
+        }
+
+        for (float elapsed = 0f; elapsed < duration; elapsed += Time.unscaledDeltaTime)
+        {
+            ApplyStageAudioFactor(Mathf.Lerp(fromFactor, toFactor, elapsed / duration));
+            yield return null;
+        }
+
+        ApplyStageAudioFactor(toFactor);
+    }
+
+    private void ApplyStageAudioFactor(float factor)
+    {
+        if (stageAudioSources == null)
+            return;
+
+        for (int i = 0; i < stageAudioSources.Length; i++)
+        {
+            if (stageAudioSources[i] != null)
+                stageAudioSources[i].volume = stageAudioOriginalVolumes[i] * factor;
+        }
     }
 }

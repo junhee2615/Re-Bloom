@@ -335,6 +335,9 @@ public class OpeningNarrationController : MonoBehaviour
         // ── 검정을 걷어 Stage 환경을 보여준다 ───────────────────
         // ScreenFade는 enabled=false 상태라 sceneLoaded 자동 FadeIn이 끼어들지 않는다.
         // FadeIn은 CanvasGroup만 건드리는 IEnumerator라 이쪽에서 돌린다.
+        // 오디오는 화면 FadeIn과 병행으로 볼륨 0 → 원래 볼륨으로 올린다.
+        if (environmentController != null)
+            StartCoroutine(environmentController.FadeInStageAudio(stage1FadeInDuration));
         if (screenFade != null)
             yield return screenFade.FadeIn(stage1FadeInDuration);
 
@@ -352,6 +355,9 @@ public class OpeningNarrationController : MonoBehaviour
         yield return FadeNarration(1f, 0f, stage1LineFadeOutDuration);
 
         // ── Stage1 환경을 검정으로 덮는다 ────────────────────────
+        // 오디오도 화면 FadeOut과 병행으로 줄인다. FadeOut이 끝난 뒤 씬을 교체한다.
+        if (environmentController != null)
+            StartCoroutine(environmentController.FadeOutStageAudio(stage1FadeOutDuration));
         if (screenFade != null)
             yield return screenFade.FadeOut(stage1FadeOutDuration);
 
@@ -362,6 +368,8 @@ public class OpeningNarrationController : MonoBehaviour
             Debug.LogWarning("[Opening] EnvironmentController가 없어 Stage2로 넘어가지 못했습니다.", this);
 
         // ── 검정을 걷어 Stage2 환경을 보여준다 ──────────────────
+        if (environmentController != null)
+            StartCoroutine(environmentController.FadeInStageAudio(stage2FadeInDuration));
         if (screenFade != null)
             yield return screenFade.FadeIn(stage2FadeInDuration);
 
@@ -399,6 +407,8 @@ public class OpeningNarrationController : MonoBehaviour
         Debug.Log("[Opening] Stage3 narration complete");
 
         // ── Stage3 환경을 검정으로 덮는다 ────────────────────────
+        if (environmentController != null)
+            StartCoroutine(environmentController.FadeOutStageAudio(stage3EnvFadeOutDuration));
         if (screenFade != null)
             yield return screenFade.FadeOut(stage3EnvFadeOutDuration);
 
@@ -484,7 +494,9 @@ public class OpeningNarrationController : MonoBehaviour
     /// </summary>
     private IEnumerator GoToStage3()
     {
-        // ① 완전 검정
+        // ① 완전 검정 — Stage2 오디오도 화면과 병행으로 줄인다
+        if (environmentController != null)
+            StartCoroutine(environmentController.FadeOutStageAudio(stage2FadeOutDuration));
         if (screenFade != null)
             yield return screenFade.FadeOut(stage2FadeOutDuration);
 
@@ -503,7 +515,9 @@ public class OpeningNarrationController : MonoBehaviour
         if (stage3BlackHoldDuration > 0f)
             yield return new WaitForSeconds(stage3BlackHoldDuration);
 
-        // ④ Stage3 환경 등장
+        // ④ Stage3 환경 등장 — 오디오도 병행 Fade In
+        if (environmentController != null)
+            StartCoroutine(environmentController.FadeInStageAudio(stage3FadeInDuration));
         if (screenFade != null)
             yield return screenFade.FadeIn(stage3FadeInDuration);
     }
