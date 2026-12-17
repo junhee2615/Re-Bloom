@@ -25,22 +25,20 @@ public sealed class Stage3WaterfrontArrivalHint : MonoBehaviour
     [SerializeField] private float subtitleSeconds = 5f;
     [SerializeField] private float subtitleFadeSeconds = 1f;
 
-    // 텔레포트는 HardwareRig 를 도착 지점에 정확히 옮기므로 이 거리 안이면 도착으로 본다.
-    private const float ArrivalRadius = 0.5f;
+    // 텔레포트로 도착했는지는 "머리 위치가 한 프레임에 크게 점프해 도착 지점 근처에 떨어졌는가"로 본다.
+    // 리그 루트 위치나 도착 지점과의 정확한 일치에 기대지 않아, 머리 오프셋·이동 방식에 영향받지 않는다.
+    private const float TeleportJumpDistance = 3f;
+    private const float ArrivalRadius = 4f;
 
-    private HardwareRig rig;
+    [SerializeField] private bool debugLog;
+
     private Stage3RiverCutscene riverCutscene;
     private WaterfrontTeleporterCutscene waterfrontCutscene;
     private bool arrived;
     private bool shown;
     private Vector3 arrivalHeadPosition;
-    private float nextFind;
-
-    private void Start()
-    {
-        riverCutscene = FindFirstObjectByType<Stage3RiverCutscene>();
-        waterfrontCutscene = FindFirstObjectByType<WaterfrontTeleporterCutscene>();
-    }
+    private Vector3 lastHeadPosition;
+    private bool hasLastHead;
 
     // 텔레포트(RPC)와 XR 이동이 모두 반영된 뒤 위치를 본다.
     private void LateUpdate()
@@ -48,35 +46,42 @@ public sealed class Stage3WaterfrontArrivalHint : MonoBehaviour
         if (shown || arrivalPoint == null) return;
 
         // 컷씬은 XR Origin 을 멀리 옮기므로 그동안은 판정하지 않는다.
-        if ((riverCutscene != null && riverCutscene.IsPlaying) ||
-            (waterfrontCutscene != null && waterfrontCutscene.IsPlaying))
-            return;
-
-        if (rig == null)
-        {
-            if (Time.unscaledTime < nextFind) return;
-            nextFind = Time.unscaledTime + 0.5f;
-            rig = FindFirstObjectByType<HardwareRig>();
-            if (rig == null) return;
-        }
+        if (riverCutscene == null) riverCutscene = FindFirstObjectByType<Stage3RiverCutscene>();
+        if (waterfrontCutscene == null) waterfrontCutscene = FindFirstObjectByType<WaterfrontTeleporterCutscene>();
 
         Camera cam = Camera.main;
-        if (cam == null) return;
+        if (cam == null) { hasLastHead = false; return; }
+
+        Vector3 head = cam.transform.position;
+
+        if ((riverCutscene != null && riverCutscene.IsPlaying) ||
+            (waterfrontCutscene != null && waterfrontCutscene.IsPlaying))
+        {
+            hasLastHead = false;   // 컷씬이 끝나 XR 이 복원될 때의 점프를 텔레포트로 오인하지 않는다.
+            return;
+        }
 
         if (!arrived)
         {
-            if (HorizontalDistance(rig.transform.position, arrivalPoint.position) > ArrivalRadius ||
-                Mathf.Abs(rig.transform.position.y - arrivalPoint.position.y) > 2f)
+            bool jumped = hasLastHead && Vector3.Distance(head, lastHeadPosition) > TeleportJumpDistance;
+            lastHeadPosition = head;
+            hasLastHead = true;
+
+            if (!jumped) return;
+            if (HorizontalDistance(head, arrivalPoint.position) > ArrivalRadius ||
+                Mathf.Abs(head.y - arrivalPoint.position.y) > 3f)
                 return;
 
             arrived = true;
-            arrivalHeadPosition = cam.transform.position;
+            arrivalHeadPosition = head;
+            if (debugLog) Debug.Log($"[WaterfrontHint] 도착 감지: head={head}", this);
             return;
         }
 
-        if (HorizontalDistance(cam.transform.position, arrivalHeadPosition) < exitDistance) return;
+        if (HorizontalDistance(head, arrivalHeadPosition) < exitDistance) return;
 
         shown = true;
+        if (debugLog) Debug.Log("[WaterfrontHint] 자막 표시", this);
         StartCoroutine(ShowSubtitle(cam));
     }
 
