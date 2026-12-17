@@ -60,6 +60,11 @@ namespace ReBloom.Electricity
         [Tooltip("응집 순간에서 이 시간(초) 안에 당기면 맞춘 것으로 본다.")]
         [Min(0.02f)] public float convergeWindow = 0.4f;
 
+        [Tooltip("응집 **뒤쪽**에만 더 주는 여유(초). 당김은 레버가 끝(90%)에 닿는 순간 찍히고 둘 중 늦은 쪽으로 판정하므로, " +
+                 "긴 신호를 보고 반응(≈0.25초)해 레버를 끝까지 내리면(≈0.3초) convergeWindow만으로는 늘 늦는다. " +
+                 "앞쪽(미리 당김)은 convergeWindow 그대로다.")]
+        [Min(0f)] public float lateGrace = 0.4f;
+
         /// <summary>
         /// 박자가 돌고 있는가. <see cref="ElectricityCoreMission"/>이 켜고 끈다 —
         /// 미션이 시작되기 전과 클리어된 뒤에는 꺼져 있어야 한다.
@@ -127,8 +132,18 @@ namespace ReBloom.Electricity
             }
         }
 
-        /// <summary>주어진 경과 시각이 응집 창 안인가. 미션이 판정에 쓴다.</summary>
-        public bool IsConvergedAt(double elapsed) => Mathf.Abs(SignedToConvergence(elapsed)) <= convergeWindow;
+        /// <summary>
+        /// 주어진 경과 시각이 응집 창 안인가. 미션이 판정에 쓴다.
+        /// 창은 비대칭이다 — 앞으로 <see cref="convergeWindow"/>, 뒤로 <see cref="convergeWindow"/> + <see cref="lateGrace"/>.
+        /// </summary>
+        public bool IsConvergedAt(double elapsed)
+        {
+            float d = SignedToConvergence(elapsed);
+            return d >= -convergeWindow && d <= convergeWindow + lateGrace;
+        }
+
+        /// <summary>응집 순간 대비 몇 초 떨어졌는가. 음수 = 이르다, 양수 = 늦다. 판정 로그용.</summary>
+        public float OffsetFromConvergence(double elapsed) => SignedToConvergence(elapsed);
 
         // 응집 박이 켜져 있는 구간. 응집은 사이클 끝에 서고 convergeHoldDuration만큼 유지된다.
         bool IsConvergeBeatAt(double elapsed)
