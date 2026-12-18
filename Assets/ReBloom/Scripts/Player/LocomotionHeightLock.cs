@@ -16,6 +16,12 @@ public class LocomotionHeightLock : MonoBehaviour
     [Tooltip("왼쪽 조이스틱 입력 감지 임계값")]
     [SerializeField] private float inputThreshold = 0.1f;
 
+    [Tooltip("보정량 최대 크기(m). Camera Offset은 XR Origin이 CharacterController의 높이/중심을 매 프레임 다시 계산하는 데 쓰는 바로 그 Transform이므로, 보정량이 크면 장애물과 겹친 상태에서 캡슐 높이가 갑자기 크게 바뀌어 Overlap Recovery가 플레이어를 위/아래로 튕겨낼 수 있다. 자연스러운 머리 흔들림만 상쇄하도록 작은 값으로 제한한다.")]
+    [SerializeField] private float maxCompensation = 0.15f;
+
+    [Tooltip("보정량이 초당 변할 수 있는 최대 크기(m/s). 상한값(maxCompensation)만으로는 한 프레임 안에서 +최대치에서 -최대치로 급변하는 것을 막지 못한다 - 이 값으로 프레임 간 변화 속도 자체를 제한해, Camera Offset(=CharacterController 높이 계산 기준)이 매끄럽게만 움직이게 한다.")]
+    [SerializeField] private float maxChangePerSecond = 0.6f;
+
     [Header("참조 (비워두면 자동 탐색)")]
     [SerializeField] private XROrigin xrOrigin;
     [SerializeField] private Transform cameraOffsetTransform;
@@ -79,7 +85,9 @@ public class LocomotionHeightLock : MonoBehaviour
                 wasLocomotionActive = true;
             }
 
-            currentCompensation = lockedHmdLocalY - hmdLocalY;
+            float targetCompensation = Mathf.Clamp(lockedHmdLocalY - hmdLocalY, -maxCompensation, maxCompensation);
+            currentCompensation = Mathf.MoveTowards(
+                currentCompensation, targetCompensation, maxChangePerSecond * Time.deltaTime);
             isCompensating = true;
         }
         else
