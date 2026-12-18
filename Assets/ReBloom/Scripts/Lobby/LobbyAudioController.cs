@@ -12,16 +12,16 @@ public class LobbyAudioController : MonoBehaviour
 
     [Header("Character Selection SFX")]
     [SerializeField] private AudioClip hoverClip;
-    [SerializeField, Range(0f, 1f)] private float hoverVolume = 0.7f;
+    [SerializeField, Range(0f, 1f)] private float hoverVolume = 0.35f;
     [SerializeField] private AudioClip selectClip;
-    [SerializeField, Range(0f, 1f)] private float selectVolume = 0.7f;
+    [SerializeField, Range(0f, 1f)] private float selectVolume = 0.45f;
     [SerializeField] private AudioClip confirmClip;
-    [SerializeField, Range(0f, 1f)] private float confirmVolume = 0.7f;
+    [SerializeField, Range(0f, 1f)] private float confirmVolume = 0.45f;
     [SerializeField] private AudioClip cancelClip;
-    [SerializeField, Range(0f, 1f)] private float cancelVolume = 0.7f;
+    [SerializeField, Range(0f, 1f)] private float cancelVolume = 0.35f;
 
     [Header("Lobby BGM")]
-    [SerializeField, Range(0f, 1f)] private float targetBgmVolume = 0.18f;
+    [SerializeField, Range(0f, 1f)] private float targetBgmVolume = 0.12f;
     [SerializeField, Min(0f)] private float fadeInSeconds = 2f;
     [SerializeField, Min(0f)] private float fadeOutSeconds = 2f;
 

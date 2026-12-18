@@ -14,6 +14,12 @@ public class Stage1XRCutsceneRigFollower : MonoBehaviour
     [SerializeField]
     private Transform cutsceneCamera;
 
+    [Tooltip("컷씬 전용 Cinemachine 가상 카메라(CM_Stage1_Breaker/Train/City). " +
+        "평상시 비활성화해 두고 컷씬 재생 중에만 켜서, Main Camera(AudioListener 포함)가 " +
+        "컷씬이 끝난 뒤에도 이 가상 카메라 위치에 고정되는 문제를 막는다.")]
+    [SerializeField]
+    private Behaviour[] cutsceneOnlyVirtualCameras;
+
     [Header("Runtime XR - 자동 연결")]
     [SerializeField]
     private Transform xrOrigin;
@@ -338,6 +344,29 @@ public class Stage1XRCutsceneRigFollower : MonoBehaviour
         }
     }
 
+
+    // =================================================
+    // Cutscene-only Virtual Cameras
+    //
+    // CM_Stage1_Breaker/Train/City는 Stage1 엔딩 컷씬 전용
+    // Cinemachine 가상 카메라다. 평소에 켜져 있으면 Main Camera의
+    // CinemachineBrain이 컷씬이 재생되지도 않았는데 이 가상 카메라
+    // 위치로 Live 전환해 버려서, 실제 플레이어가 어디로 이동하든
+    // 카메라(및 AudioListener)가 그 자리에 고정되는 문제가 생긴다.
+    // 컷씬 재생 구간에서만 켜고 끝나면 즉시 끈다.
+    // =================================================
+
+    private void SetCutsceneOnlyVirtualCamerasEnabled(bool enabled)
+    {
+        if (cutsceneOnlyVirtualCameras == null)
+            return;
+
+        foreach (Behaviour vcam in cutsceneOnlyVirtualCameras)
+        {
+            if (vcam != null)
+                vcam.enabled = enabled;
+        }
+    }
 
     // =================================================
     // Cinemachine -> XR Rig
@@ -729,6 +758,7 @@ public class Stage1XRCutsceneRigFollower : MonoBehaviour
         ResetEndFadeState();
 
         SetCutsceneUIHidden(true);
+        SetCutsceneOnlyVirtualCamerasEnabled(true);
         cutsceneActive = true;
 
         Debug.Log(
@@ -800,6 +830,16 @@ public class Stage1XRCutsceneRigFollower : MonoBehaviour
         // =================================================
 
         StopFlash();
+
+        // =================================================
+        // 2-1. 컷씬 전용 가상 카메라 끄기
+        //
+        // Main Camera(AudioListener)가 다시 실제 XR 헤드
+        // 트래킹으로 돌아오도록, Cinemachine이 이 카메라들을
+        // Live로 잡지 못하게 즉시 비활성화한다.
+        // =================================================
+
+        SetCutsceneOnlyVirtualCamerasEnabled(false);
 
         // =================================================
         // 3. 원래 플레이어 위치 복귀
@@ -1079,6 +1119,7 @@ public class Stage1XRCutsceneRigFollower : MonoBehaviour
         endFadeStarted = false;
         endFadeCompleted = false;
 
+        SetCutsceneOnlyVirtualCamerasEnabled(false);
         RestoreOriginalXRTransform();
         RestoreResonanceConstraint();
         SetCutsceneUIHidden(false);
@@ -1098,6 +1139,7 @@ public class Stage1XRCutsceneRigFollower : MonoBehaviour
         StopFlash();
         ResetEndFadeState();
 
+        SetCutsceneOnlyVirtualCamerasEnabled(false);
         RestoreOriginalXRTransform();
         RestoreResonanceConstraint();
         SetCutsceneUIHidden(false);
