@@ -48,6 +48,23 @@ public class TutorialMissionManager_3 : NetworkBehaviour
     [Networked]
     public NetworkBool RiverbedDone { get; set; }
 
+    // 디버그 강제 클리어(연출 생략) 전용 플래그. 모든 피어가 동일하게 읽도록 네트워크 동기화한다.
+    // 각 미션/전환은 완료 처리 직후 스스로 false로 되돌려, 다음 미션에 영향을 주지 않는다.
+    [Networked]
+    public NetworkBool DebugSkipSolarPresentation { get; set; }
+
+    [Networked]
+    public NetworkBool DebugSkipRiverPresentation { get; set; }
+
+    [Networked]
+    public NetworkBool DebugSkipWaterCorePresentation { get; set; }
+
+    [Networked]
+    public NetworkBool DebugSkipPlantCorePresentation { get; set; }
+
+    [Networked]
+    public NetworkBool DebugSkipEndingPresentation { get; set; }
+
     public static TutorialMissionManager_3 Instance { get; private set; }
 
     /// <summary>물길 완료 영구 상태(스폰 전이면 false).</summary>

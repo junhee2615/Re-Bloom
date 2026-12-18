@@ -53,6 +53,9 @@ public class Stage2ToStage3T : NetworkBehaviour
     [Networked] private NetworkBool IsUnlocked { get; set; }
     [Networked] private NetworkBool IsActivated { get; set; }
 
+    // 디버그 강제 전환(연출 생략) 전용. 모든 피어가 동일하게 읽도록 네트워크 동기화한다.
+    [Networked] public NetworkBool DebugSkipPresentation { get; set; }
+
     private ScreenFade screenFade;
 
     // Host 전용 상태
@@ -222,21 +225,24 @@ public class Stage2ToStage3T : NetworkBehaviour
         if (restoredBgm != null)
             restoredBgm.BeginFadeOutForSceneTransition();
 
-        // 1. 유리문이 닫히는 것을 끝까지 보여 준다
-        yield return StartCoroutine(RotateDoor());
+        if (!DebugSkipPresentation)
+        {
+            // 1. 유리문이 닫히는 것을 끝까지 보여 준다
+            yield return StartCoroutine(RotateDoor());
 
-        // 2. 텔레포트 소리
-        if (teleportAudio != null)
-            teleportAudio.Play();
+            // 2. 텔레포트 소리
+            if (teleportAudio != null)
+                teleportAudio.Play();
 
-        // 3. 페이드아웃
-        if (screenFade == null)
-            screenFade = FindFirstObjectByType<ScreenFade>();
+            // 3. 페이드아웃
+            if (screenFade == null)
+                screenFade = FindFirstObjectByType<ScreenFade>();
 
-        if (screenFade != null)
-            yield return StartCoroutine(screenFade.FadeOut(fadeDuration));
-        else
-            Debug.LogWarning("[Stage2ToStage3T] ScreenFade를 찾지 못했습니다. 페이드 없이 진행합니다.");
+            if (screenFade != null)
+                yield return StartCoroutine(screenFade.FadeOut(fadeDuration));
+            else
+                Debug.LogWarning("[Stage2ToStage3T] ScreenFade를 찾지 못했습니다. 페이드 없이 진행합니다.");
+        }
 
         RPC_ReportFaded();
 
@@ -286,10 +292,11 @@ public class Stage2ToStage3T : NetworkBehaviour
 
 #if UNITY_EDITOR
     /// <summary>Editor-only: forces Stage2→Stage3 transition regardless of player zone position.</summary>
-    public void EditorForceTransition()
+    public void EditorForceTransition(bool skipPresentation = false)
     {
         if (!UnityEngine.Application.isPlaying || Object == null || !Object.IsValid || !HasStateAuthority || !Runner.IsRunning) return;
         if (IsActivated || loadTriggered) return;
+        DebugSkipPresentation = skipPresentation;
         IsUnlocked = true;
         IsActivated = true;
         RPC_BeginTransition();

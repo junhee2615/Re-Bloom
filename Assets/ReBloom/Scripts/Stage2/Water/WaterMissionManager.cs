@@ -131,7 +131,18 @@ public class WaterMissionManager : MonoBehaviour
         JudgeOnAuthority();
 
         if (AllCleared())
-            PlaySequence();
+        {
+            // DebugSkipWaterPresentation(연출 없이 강제 클리어)이 켜져 있으면 모든 피어가
+            // 컷씬 대신 ApplyClearedStateInstant()의 최종 상태로 바로 완료한다.
+            if (TutorialMissionManager_2.Instance != null && TutorialMissionManager_2.Instance.DebugSkipWaterPresentation)
+            {
+                ApplyClearedStateInstant();
+                if (TutorialMissionManager_2.Instance.HasStateAuthority)
+                    TutorialMissionManager_2.Instance.DebugSkipWaterPresentation = false;
+            }
+            else
+                PlaySequence();
+        }
     }
 
     // 판정은 호스트에서만: 수로 영역(zone) 밖으로 나간 돌·뿌리를 치워짐으로 표시.

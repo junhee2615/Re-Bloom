@@ -70,6 +70,10 @@ public class TrainDepartureManager : NetworkBehaviour
     // 각 피어 로컬 상태
     private bool departureStarted;
 
+    // 디버그 강제 전환(연출 생략) 전용. 모든 피어가 동일하게 읽도록 네트워크 동기화한다.
+    [Networked]
+    public NetworkBool DebugSkipPresentation { get; set; }
+
 
     // 호스트 전용 상태
     private int reportsReceived;
@@ -130,13 +134,14 @@ public class TrainDepartureManager : NetworkBehaviour
 #endif
 
     /// <summary>호스트가 두 플레이어의 탑승을 확인했을 때 호출한다.</summary>
-    public void BeginDeparture()
+    public void BeginDeparture(bool skipPresentation = false)
     {
         if (!HasStateAuthority || departureStarted)
             return;
 
         reportsReceived = 0;
         loadTriggered = false;
+        DebugSkipPresentation = skipPresentation;
 
         RPC_BeginDeparture();
     }
@@ -158,45 +163,49 @@ public class TrainDepartureManager : NetworkBehaviour
         SetLocomotionLocked(true);
 
         SetTutorialCanvasVisible(false);
-        // 1. 문 닫힘 (TrainFloor의 기존 연출을 재사용)
-        if (trainFloor != null)
-            yield return StartCoroutine(trainFloor.CloseDoorsRoutine());
 
-        if (delayAfterDoorClose > 0f)
-            yield return new WaitForSeconds(delayAfterDoorClose);
-
-        // 2. 주행 사운드
-        if (departureAudioSource != null &&
-            departureLoopClip != null)
+        if (!DebugSkipPresentation)
         {
-            departureAudioSource.clip = departureLoopClip;
-            departureAudioSource.loop = true;
-            departureAudioSource.Play();
-        }
+            // 1. 문 닫힘 (TrainFloor의 기존 연출을 재사용)
+            if (trainFloor != null)
+                yield return StartCoroutine(trainFloor.CloseDoorsRoutine());
 
-        // 3. 배경 스크롤
-        yield return StartCoroutine(ScrollWorldRoutine());
+            if (delayAfterDoorClose > 0f)
+                yield return new WaitForSeconds(delayAfterDoorClose);
 
-        // 4. 페이드아웃 (Stage2의 FadeIn은 씬 로드 시 ScreenFade가 자동 처리한다)
-        if (screenFade == null)
-            screenFade = FindFirstObjectByType<ScreenFade>();
+            // 2. 주행 사운드
+            if (departureAudioSource != null &&
+                departureLoopClip != null)
+            {
+                departureAudioSource.clip = departureLoopClip;
+                departureAudioSource.loop = true;
+                departureAudioSource.Play();
+            }
 
-        Stage1RestoredBgm restoredBgm =
-            FindFirstObjectByType<Stage1RestoredBgm>();
+            // 3. 배경 스크롤
+            yield return StartCoroutine(ScrollWorldRoutine());
 
-        if (restoredBgm != null)
-            restoredBgm.BeginFadeOutForSceneTransition();
+            // 4. 페이드아웃 (Stage2의 FadeIn은 씬 로드 시 ScreenFade가 자동 처리한다)
+            if (screenFade == null)
+                screenFade = FindFirstObjectByType<ScreenFade>();
 
-        if (screenFade != null)
-        {
-            yield return StartCoroutine(
-                screenFade.FadeOut(fadeDuration));
-        }
-        else
-        {
-            Debug.LogWarning(
-                "[TrainDepartureManager] ScreenFade를 찾지 못했습니다. 페이드 없이 진행합니다.",
-                this);
+            Stage1RestoredBgm restoredBgm =
+                FindFirstObjectByType<Stage1RestoredBgm>();
+
+            if (restoredBgm != null)
+                restoredBgm.BeginFadeOutForSceneTransition();
+
+            if (screenFade != null)
+            {
+                yield return StartCoroutine(
+                    screenFade.FadeOut(fadeDuration));
+            }
+            else
+            {
+                Debug.LogWarning(
+                    "[TrainDepartureManager] ScreenFade를 찾지 못했습니다. 페이드 없이 진행합니다.",
+                    this);
+            }
         }
 
         // 5. 씬을 넘기기 전에 잠금을 푸다.

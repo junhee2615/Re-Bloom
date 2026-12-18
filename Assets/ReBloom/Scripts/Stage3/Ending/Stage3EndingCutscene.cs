@@ -563,24 +563,41 @@ public class Stage3EndingCutscene : MonoBehaviour
         StartRestoredBgm();
         director.Play();
 
-        // Brain이 첫 샷을 잡고 XR Origin이 따라갈 때까지 기다린 뒤 화면을 연다
-        yield return null;
-        yield return null;
+        // DebugSkipEndingPresentation(연출 없이 강제 클리어): 위의 필수 상태 처리(강 복구,
+        // 감각 제약 해제, Outline 끄기, onEndingStarted 등)는 그대로 유지한 채 타임라인 실시간
+        // 재생만 건너뛰고 끝 프레임으로 바로 이동한다.
+        bool skipPresentation = TutorialMissionManager_3.Instance != null
+            && TutorialMissionManager_3.Instance.DebugSkipEndingPresentation;
 
-        if (screenFade != null)
-            StartCoroutine(screenFade.FadeIn(fadeInAtStart));
-
-        // 3. 타임라인 끝까지. 마지막 FadeOut 클립이 화면을 닫는다.
-        //    끝에서 멈춰 두는(Hold) 설정에서는 director.time이 duration에 정확히 닿지 않을 수 있어
-        //    직접 잰 경과 시간으로도 끝을 판단한다.
-        float elapsed = 0f;
-        float length = (float)director.duration;
-        while (director.state == PlayState.Playing
-               && director.time < director.duration - 0.05
-               && elapsed < length + 0.5f)
+        if (skipPresentation)
         {
-            elapsed += Time.deltaTime;
+            director.time = director.duration;
+            director.Evaluate();
+
+            if (TutorialMissionManager_3.Instance.HasStateAuthority)
+                TutorialMissionManager_3.Instance.DebugSkipEndingPresentation = false;
+        }
+        else
+        {
+            // Brain이 첫 샷을 잡고 XR Origin이 따라갈 때까지 기다린 뒤 화면을 연다
             yield return null;
+            yield return null;
+
+            if (screenFade != null)
+                StartCoroutine(screenFade.FadeIn(fadeInAtStart));
+
+            // 3. 타임라인 끝까지. 마지막 FadeOut 클립이 화면을 닫는다.
+            //    끝에서 멈춰 두는(Hold) 설정에서는 director.time이 duration에 정확히 닿지 않을 수 있어
+            //    직접 잰 경과 시간으로도 끝을 판단한다.
+            float elapsed = 0f;
+            float length = (float)director.duration;
+            while (director.state == PlayState.Playing
+                   && director.time < director.duration - 0.05
+                   && elapsed < length + 0.5f)
+            {
+                elapsed += Time.deltaTime;
+                yield return null;
+            }
         }
 
         SetFadeAlpha(1f);

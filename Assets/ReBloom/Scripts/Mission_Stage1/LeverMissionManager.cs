@@ -41,6 +41,10 @@ public class LeverMissionManager : NetworkBehaviour
     [Networked]
     public NetworkBool IsCutscenePlaying { get; set; }
 
+    // 디버그 강제 클리어(연출 생략) 전용. 모든 피어가 동일하게 읽도록 네트워크 동기화한다.
+    [Networked]
+    public NetworkBool DebugSkipCutscene { get; set; }
+
     private bool started;
     private bool playedDoorAnimation;
 
@@ -233,6 +237,13 @@ public class LeverMissionManager : NetworkBehaviour
     private void RPC_StartStage1Cutscene()
     {
         localCutsceneRunning = true;
+
+        if (DebugSkipCutscene)
+        {
+            // 카메라 컷씬 없이 즉시 완료 보고. 복구/문 열기/사운드는 기존 FinishStage1Cutscene 경로를 그대로 탄다.
+            RPC_ReportCutsceneFinished();
+            return;
+        }
 
         if (stage1Cutscene == null)
         {

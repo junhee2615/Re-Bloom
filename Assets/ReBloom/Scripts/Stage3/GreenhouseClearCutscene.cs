@@ -233,6 +233,14 @@ public class GreenhouseClearCutscene : MonoBehaviour
         clearPlayed = true;
         raiseFinished = true;
 
+        // DebugSkipEndingPresentation(연출 없이 강제 클리어)이 켜져 있으면 카메라 이동 없이
+        // 전기·물·꽃·나무 최종 상태만 바로 적용하고 Finished를 쏴 엔딩으로 넘긴다.
+        if (TutorialMissionManager_3.Instance != null && TutorialMissionManager_3.Instance.DebugSkipEndingPresentation)
+        {
+            ApplyClearWithoutPresentation();
+            return;
+        }
+
         if (xrReady)
         {
             if (!TryPlay(previewMode)) AbortClearPlay();
@@ -253,6 +261,20 @@ public class GreenhouseClearCutscene : MonoBehaviour
     private void AbortClearPlay()
     {
         Debug.LogWarning("[GreenhouseClearCutscene] 클리어 컷씬을 시작하지 못해 엔딩으로 바로 넘깁니다.", this);
+        raiseFinished = false;
+        if (!ReBloom.Cutscenes.CutscenePreviewContext.IsActive) Finished?.Invoke(false);
+    }
+
+    // 연출 생략: 카메라 이동 없이 전기 코어·물 상승·꽃 개화·나무 성장의 최종 효과만 바로 적용한다.
+    private void ApplyClearWithoutPresentation()
+    {
+        if (electricityClearEffect != null) electricityClearEffect.PlayActual();
+        if (risingWater != null) risingWater.Play();
+        if (flowerBloom != null) flowerBloom.PlayActual();
+        if (treeGrow != null) treeGrow.PlayActual();
+
+        // 플래그는 여기서 끄지 않는다 — 뒤이어 Stage3EndingCutscene도 같은 플래그를 읽어
+        // 자신의 타임라인 연출을 생략해야 하므로, 체인의 마지막 소비자인 그쪽에서 끈다.
         raiseFinished = false;
         if (!ReBloom.Cutscenes.CutscenePreviewContext.IsActive) Finished?.Invoke(false);
     }

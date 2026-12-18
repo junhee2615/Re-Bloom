@@ -106,6 +106,10 @@ Cutscene Manager 창 또는 Inspector 상단의 **실제 멀티플레이 미션 
 "강제 클리어" 버튼은 기존 정상 완료 경로(완료 플래그 → 이벤트 → 컷씬 → 다음 미션 활성화)를 그대로 거친다.
 Preview와 달리 상태를 되돌리지 않는다.
 
+모든 미션은 **강제 클리어 + 연출 재생**과 **강제 클리어 + 연출 생략** 두 가지 실행 방식을 제공한다(2026-12-19 확장).
+연출 생략은 UI 비활성화 조건만 없앤 것이 아니라, 실제로 카메라/Timeline 연출을 건너뛰고 정상 완료와 동일한 최종 상태로
+바로 진입하는 로직이다. 아래 "연출 생략(Skip Presentation) 아키텍처" 참고.
+
 ### 보호 조건
 
 - **Play Mode 전용**: Edit Mode / 일시정지 상태에서는 비활성.
@@ -116,26 +120,26 @@ Preview와 달리 상태를 되돌리지 않는다.
 
 ### 미션별 지원 목록
 
-| Stage | 미션 | 강제 완료 방법 | 연출 |
-|---|---|---|---|
-| 1 | 발전기 수리 | `EditorCompleteWithPresentation()` → RPC 오디오 재생 | 별도 카메라 없음 |
-| 1 | 정수 밸브 | `valve.CurrentAngle = 90f` → Update에서 stability 충족 → `isMissionClear` | 별도 카메라 없음 |
-| 1 | 배전반 동시 조작 | `leverA/B.CurrentAngle = -170f` → Update에서 activated 충족 → `IsMissionClear` | LeverMissionManager 컷씬 |
-| 2 | 수로 개방·연못 정화 | WaterMissionObstacle·SoilLump Despawn → AllCleared → PlaySequence | Mission1ClearCutscene |
-| 2 | 수생식물 복원 | 각 PetalRhythmMission.ClearMission() | Stage2SkyCutscene |
-| 2 | 나무 뿌리 찾기 | `RootMissionManager.DemoSkipFind()` | RootDiscoveryCutscene |
-| 2 | 뿌리 활성화 1~3 | `RootMissionNet.ReportCleared(index)` (순서 엄수) | (마지막에) Stage2TeleporterCutscene |
-| 3 | 태양광 패널 정상화 | `SolarMissionManager.EditorCompleteWithPresentation()` | SolarPanelRepairCutscene → SolarFacilityClearCutscene → Stage3TeleporterCutscene |
-| 3 | 수변 복원 | `RiverbedMissionNet.DebugClearMission()` | Stage3RiverCutscene → WaterfrontTeleporterCutscene |
-| 3 | 최종 장치 · 물 코어 | `WaterValveRotate.ApplyAngle(clearAngle − currentAngle)` → `IsCleared` | WaterCoreClearCutscene |
-| 3 | 최종 장치 · 식물 코어 | `PlantCoreSeedButton.Press()` → `IsPressed` | PlantCoreClearCutscene |
-| 3 | 최종 장치 · 전기 코어 | `SuccessCount = requiredSuccesses; IsRunning = false; IsClear = true` → 엔딩 체인 | GreenhouseClearCutscene → Stage3EndingCutscene → EndingCredits |
+| Stage | 미션 | 강제 완료 방법(연출 재생) | 연출 생략 시 처리 | 연출 |
+|---|---|---|---|---|
+| 1 | 발전기 수리 | `EditorCompleteWithPresentation()` → RPC 오디오 재생 | 동일(별도 카메라 없음, 항상 즉시 완료) | 별도 카메라 없음 |
+| 1 | 정수 밸브 | `valve.CurrentAngle = 90f` → Update에서 stability 충족 → `isMissionClear` | 동일(별도 카메라 없음, 항상 즉시 완료) | 별도 카메라 없음 |
+| 1 | 배전반 동시 조작 | `leverA/B.CurrentAngle = -170f` → Update에서 activated 충족 → `IsMissionClear` | `DebugSkipCutscene`을 먼저 켜 `RPC_StartStage1Cutscene`이 즉시 `RPC_ReportCutsceneFinished`로 직행(건물 복원·기차 조명·문 열기·사운드는 기존 `ApplyRestoreAfterCutscene` 그대로 적용) | LeverMissionManager 컷씬 |
+| 2 | 수로 개방·연못 정화 | WaterMissionObstacle·SoilLump Despawn → AllCleared → PlaySequence | `DebugSkipWaterPresentation`을 켜면 `Update`가 `PlaySequence` 대신 기존 `ApplyClearedStateInstant()`(Demo late-join 경로 재사용) 호출 | Mission1ClearCutscene |
+| 2 | 수생식물 복원 | 각 PetalRhythmMission.ClearMission() | `DebugSkipPlantPresentation`을 켜면 `PlantClearSequence.PlaySequence()`가 `cutscene.TryPlay()`를 건너뛰고 기존 비-컷씬 즉시 적용 분기(ActivateObjects/ReviveVegetation/Skybox/Fog) 실행 | Stage2SkyCutscene |
+| 2 | 나무 뿌리 찾기 | `RootMissionManager.DemoSkipFind()` | `DebugSkipRootDiscoveryPresentation`을 켜면 `DelayedActivation()`이 `discoveryCutscene.Play()`를 건너뛰고 바로 `RootsFound` 발행 | RootDiscoveryCutscene |
+| 2 | 뿌리 활성화 1~3 | `RootMissionNet.ReportCleared(index)` (순서 엄수) | 1~2단계는 원래 카메라 컷씬이 없어 즉시 완료. 3단계(마지막)는 `DebugSkipRootActivationPresentation`을 켜면 `Stage2TeleporterCutscene.TryPlay()`가 코루틴 없이 바로 `CutsceneFinished` 발행 | (마지막에) Stage2TeleporterCutscene |
+| 3 | 태양광 패널 정상화 | `SolarMissionManager.EditorCompleteWithPresentation()` | `EditorCompleteWithoutPresentation()`: `DebugSkipSolarPresentation`을 켜고 `RPC_RepairRequiredPanelsWithoutPresentation()`으로 `Repair()` 이벤트 없이 `broken=false`만 적용 → `SolarFacilityClearCutscene.OnMissionCleared()`가 기존 `ApplyPersistentState()`(late-join 경로: 발광·에너지 허밍·파티클·`teleporterCutscene.ActivateForLateJoin()`) 호출 | SolarPanelRepairCutscene → SolarFacilityClearCutscene → Stage3TeleporterCutscene |
+| 3 | 수변 복원 | `RiverbedMissionNet.DebugClearMission()` | `DebugSkipRiverPresentation`을 켜고 동일하게 `DebugClearMission()` 호출(튜토리얼 진행용 `onMissionComplete`는 정상 발행) → `Stage3RiverCutscene.Play()`가 카메라 이동 없이 `onShotStarted`(물소리·상승)·`onCutsceneFinished`만 발행 후 `WaterfrontTeleporterCutscene.DebugForceActivate()`로 텔레포터 잠금 해제 | Stage3RiverCutscene → WaterfrontTeleporterCutscene |
+| 3 | 최종 장치 · 물 코어 | `WaterValveRotate.ApplyAngle(clearAngle − currentAngle)` → `IsCleared` | `DebugSkipWaterCorePresentation`을 켜고 동일하게 각도 적용 → `WaterCoreClearCutscene.OnMissionCleared()`가 `TryPlay(false)` 대신 기존 `ActivateWaterFlow()` 직접 호출 | WaterCoreClearCutscene |
+| 3 | 최종 장치 · 식물 코어 | `PlantCoreSeedButton.Press()` → `IsPressed` | `DebugSkipPlantCorePresentation`을 켜고 동일하게 `Press()` 호출 → `PlantCoreClearCutscene.OnMissionCleared()`가 기존 `_startSeqMethod` 리플렉션 폴백(원래 `startShot` 미연결 시 쓰던 경로)으로 직행 | PlantCoreClearCutscene |
+| 3 | 최종 장치 · 전기 코어 | `SuccessCount = requiredSuccesses; IsRunning = false; IsClear = true` → 엔딩 체인 | `DebugSkipEndingPresentation`을 켜고 동일하게 필드 설정 → `GreenhouseClearCutscene.OnElectricityCleared()`가 카메라 없이 `electricityClearEffect/risingWater/flowerBloom/treeGrow`의 `PlayActual()`만 호출 후 `Finished(false)` 발행 → `Stage3EndingCutscene.PlayRoutine()`은 강 보정·감각 제약 해제·Outline 끄기 등 필수 상태 처리는 그대로 수행하되 `director.time = director.duration; director.Evaluate();`로 Timeline 실시간 재생만 건너뛰고 끝 프레임으로 이동 → 이후 `onEndingFinished` 발행과 `EndingCredits.Play()`는 정상 경로와 동일 | GreenhouseClearCutscene → Stage3EndingCutscene → EndingCredits |
 
 ### 버튼 설명
 
-- **현재 진행 미션 자동 식별 · 강제 클리어 + 연출 재생**: 조건을 충족하는 현재 미션이 하나라면 버튼 한 번으로 실행.
-- **강제 클리어 + 연출 재생**: 개별 미션 패널의 기본 강제 클리어.
-- **강제 클리어 + 연출 생략**: 별도 카메라 컷씬 없는 미션(발전기, 밸브)에서만 활성. 동작은 동일하며 "카메라 전환이 없다"는 명시 표시용이다.
+- **현재 진행 미션 자동 식별 · 강제 클리어 + 연출 재생 / 연출 생략**: 조건을 충족하는 현재 미션이 하나라면 각 버튼 한 번으로 실행.
+- **강제 클리어 + 연출 재생**: 개별 미션 패널의 기본 강제 클리어. 기존 카메라/Timeline 연출을 그대로 재생한다.
+- **강제 클리어 + 연출 생략**: 모든 미션에서 활성(`CanSkip`: 원래 카메라 컷씬이 없는 미션이거나, 해당 미션에 연출 생략 로직이 구현된 경우). 위 표의 "연출 생략 시 처리"에 따라 카메라/Timeline 연출만 건너뛰고 최종 게임 상태·네트워크 동기화·지속 사운드·튜토리얼 진행은 연출 재생과 동일하게 적용된다.
 
 ### 한계
 
@@ -155,31 +159,39 @@ Stage1~2 테스트 중 선행 미션을 모두 완료한 뒤 다음 스테이지
 기존 Photon Fusion 씬 전환 경로(RPC → 연출 → `Runner.LoadScene`)를 그대로 거친다.
 단순 `SceneManager.LoadScene`으로 우회하지 않는다.
 
+모든 이동 카드는 **연출 포함 이동**과 **연출 없이 즉시 이동** 두 버튼을 제공한다(2026-12-19 확장).
+연출 없이 이동해도 기존 네트워크 씬 전환·텔레포터 로직을 그대로 재사용하며 두 플레이어가 함께 이동한다.
+
 ### Stage1 → Stage2 (기차 출발)
 
-- `TrainDepartureManager.BeginDeparture()` 호출. 이미 public API이므로 별도 에디터 메서드 없음.
-- 전체 체인: `RPC_BeginDeparture` → `DepartureRoutine` → 문 닫기 → 오디오 → 스크롤 → 페이드 → `RPC_ReportReady` → `Runner.LoadScene("Stage2")`.
-- 두 플레이어가 직접 기차에 탑승하지 않아도 강제 실행 가능(`TrainFloor` 탑승 판정 우회).
+- **연출 포함**: `TrainDepartureManager.BeginDeparture(false)` 호출.
+  전체 체인: `RPC_BeginDeparture` → `DepartureRoutine` → 문 닫기 → 오디오 → 스크롤 → 페이드 → `RPC_ReportReady` → `Runner.LoadScene("Stage2")`.
+- **연출 없이 즉시 이동**: `BeginDeparture(true)` → `DebugSkipPresentation`이 켜져 `DepartureRoutine`이 문 닫기·주행 오디오·배경 스크롤·페이드 구간을 건너뛰고 로코모션 해제 → `RPC_ReportReady` → `Runner.LoadScene`으로 바로 진행.
+- 두 플레이어가 직접 기차에 탑승하지 않아도 강제 실행 가능(`TrainFloor` 탑승 판정 우회), 두 경로 모두 동일.
 
 ### Stage2 → Stage3 (텔레포터 전환)
 
-- `Stage2ToStage3T.EditorForceTransition()` (`#if UNITY_EDITOR`) 호출.
-- `IsUnlocked = true`, `IsActivated = true` 설정 후 `RPC_BeginTransition()` 직접 호출.
-- 전체 체인: `TransitionRoutine` → 문 회전 → 오디오 → 페이드 → `RPC_ReportFaded` → `Runner.LoadScene("Stage3")`.
+- **연출 포함**: `Stage2ToStage3T.EditorForceTransition(false)` (`#if UNITY_EDITOR`) 호출.
+  `IsUnlocked = true`, `IsActivated = true` 설정 후 `RPC_BeginTransition()` 직접 호출.
+  전체 체인: `TransitionRoutine` → 문 회전 → 오디오 → 페이드 → `RPC_ReportFaded` → `Runner.LoadScene("Stage3")`.
+- **연출 없이 즉시 이동**: `EditorForceTransition(true)` → `DebugSkipPresentation`이 켜져 `TransitionRoutine`이 문 회전·텔레포트 오디오·페이드 구간을 건너뛰고 바로 `RPC_ReportFaded` → `Runner.LoadScene`.
 - `Stage2TeleporterCutscene` 재생 여부·플레이어 감지 영역 진입 여부와 무관하게 강제 실행 가능.
 
 ### Stage3 내부 구역 이동
 
 Stage3 미션 관리 섹션 내에 텔레포터 카드가 인라인으로 삽입된다. 별도 "스테이지 전환 관리" 버튼 없음.
 
-**태양광 → 수변 이동 (텔레포터 연출 재생 + 수변 이동)**
-- `Stage3TeleporterCutscene.TryPlay()` 호출 → `static event CutsceneFinished` 구독 → 완료 후 `ZoneTeleporter.EditorForceTeleport()` 호출.
-- `waterfrontCutsceneCompleted` 조건부 강제 설정, `IsActivated = true`, `RPC_BeginTeleport()` → 기존 `TeleportRoutine` → 두 플레이어 `waterfrontSpawnPoint`로 이동.
+**태양광 → 수변 이동**
+- **연출 포함**: `Stage3TeleporterCutscene.TryPlay()` 호출 → `static event CutsceneFinished` 구독 → 완료 후 `ZoneTeleporter.EditorForceTeleport()` 호출.
+  `waterfrontCutsceneCompleted` 조건부 강제 설정, `IsActivated = true`, `RPC_BeginTeleport()` → 기존 `TeleportRoutine` → 두 플레이어 `waterfrontSpawnPoint`로 이동.
+- **연출 없이 즉시 이동**: `Stage3TeleporterCutscene.TryPlay()`를 호출하지 않고 `ZoneTeleporter.EditorForceTeleport()`를 곧바로 호출.
+  `requiredWaterfrontCutscene` 조건은 `EditorForceTeleport()` 내부에서 기존대로 `waterfrontCutsceneCompleted = true`를 강제해 충족시킨다.
 - **선행 조건**: 태양광 미션 완료(`SolarMissionManager.IsClear`).
 
-**수변 → 온실 이동 (텔레포터 연출 재생 + 온실 이동)**
-- `WaterfrontTeleporterCutscene.TryPlay()` 호출 → `static event CutsceneFinished` 구독 → 완료 후 `ZoneTeleporter.EditorForceTeleport()` 호출.
-- `requiredWaterfrontCutscene` 잠금 해제 → `RPC_BeginTeleport()` → 두 플레이어 온실 스폰 위치로 이동.
+**수변 → 온실 이동**
+- **연출 포함**: `WaterfrontTeleporterCutscene.TryPlay()` 호출 → `static event CutsceneFinished` 구독 → 완료 후 `ZoneTeleporter.EditorForceTeleport()` 호출.
+  `requiredWaterfrontCutscene` 잠금 해제 → `RPC_BeginTeleport()` → 두 플레이어 온실 스폰 위치로 이동.
+- **연출 없이 즉시 이동**: `WaterfrontTeleporterCutscene.TryPlay()`를 호출하지 않고 `ZoneTeleporter.EditorForceTeleport()`를 곧바로 호출.
 - **선행 조건**: 수변 복원 미션 완료(`RiverbedMissionNet.missionComplete`).
 
 **Stage3 미션 관리 순서**
@@ -211,6 +223,36 @@ Stage3 미션 관리 섹션 내에 텔레포터 카드가 인라인으로 삽입
 - Stage2 선행 미션(수로·식물·뿌리 활성화)은 `loadTriggered` 가드만 확인한다. 실제 세션에서는 미션 관리 섹션으로 먼저 완료한 뒤 전환 버튼을 누를 것.
 - 실제 2인 멀티플레이 완전 검증 미수행. VR·Quest 기기와 2인 Fusion 세션에서 별도 검증 필요.
 
+## 연출 생략(Skip Presentation) 아키텍처 (2026-12-19)
+
+모든 미션/이동의 "연출 생략" 버튼은 아래 패턴을 일관되게 재사용한다. 새 구조를 만들지 않고
+각 컷씬/매니저에 이미 있던 late-join·Demo·미리보기용 즉시-적용 메서드(`ApplyClearedStateInstant`,
+`ActivateWaterFlow`, `_startSeqMethod` 폴백, `ApplyPersistentState`, `ActivateForLateJoin`,
+`DebugForceActivate` 등)를 그대로 호출한다.
+
+1. 미션/스테이지별 Networked 플래그(`[Networked] public NetworkBool DebugSkipXxxPresentation { get; set; }`)를
+   해당 미션 매니저 또는 `TutorialMissionManager_N`(Stage 공용 싱글톤)에 선언한다.
+   `#if UNITY_EDITOR`로 감싸지 않는다 — Networked 스키마는 Host/Client 빌드에서 항상 동일해야 한다.
+2. Editor 전용 디버그 호출부(`MissionDebugControl.cs` / `StageTransitionControl.cs`)가 연출 재생과
+   동일한 완료 트리거를 부르기 직전에 플래그를 `true`로 설정한다.
+3. 완료 처리 메서드(모든 피어에서 동기화된 Networked 상태로부터 동일하게 실행됨)가 플래그를 확인해
+   분기한다. `true`면 카메라/Timeline 연출 코루틴 대신 기존 "카메라 없음" 최종 상태 적용 경로로 간다.
+4. 플래그를 소비한 쪽이 `HasStateAuthority`일 때만 다시 `false`로 되돌려 다음 미션으로 새지 않게 한다.
+   체인이 여러 컷씬을 거치는 경우(태양광, 전기 코어 → 온실 → 엔딩) 체인의 마지막 소비자에서만 되돌린다.
+
+연출을 생략해도 다음은 연출 재생과 동일하게 유지된다: 미션 완료 플래그·진행도,
+Host/Client 네트워크 동기화(완료는 항상 Networked 상태 변경으로 전파되며 컷씬은 로컬 전용 시각 레이어),
+다음 미션 활성화, 튜토리얼 단계 갱신, 환경 복원/오브젝트 상태 변경, 완료 후 지속 사운드
+(발전기 가동음, 밸브 이후 물소리, 레버 이후 사운드 등 — 모두 연출과 무관하게 재생되는 코드 경로 그대로 유지),
+필요한 애니메이션/Timeline 최종 상태(해당 컷씬의 끝 프레임 효과를 직접 호출하거나 `director.Evaluate()`로 평가),
+플레이어 조작 가능 상태, 후속 미션/스테이지 이동 조건.
+
+Stage3 "최종 장치 · 전기 코어 → 온실 · 엔딩" 체인은 "엔딩에 필요한 상태 처리"와 "생략 가능한 연출"을
+구분한다: 강 최종 보정(`RiverbedMissionNet.RepairCompletedRiverForEnding()`), 감각 제약 영구 해제,
+미션 강조 Outline 끄기, `onEndingStarted`/`onEndingFinished` 이벤트, 크레딧 시작은 연출 생략 여부와
+무관하게 항상 실행된다. 생략되는 것은 온실 카메라 컷씬의 실시간 이동과 엔딩 Timeline의 실시간 재생
+(`director.time = director.duration; director.Evaluate();`로 끝 프레임으로 즉시 이동)뿐이다.
+
 ## 검증 기록 (2026-12-15)
 
 검증 상세는 DEVELOPMENT_STATUS.md의 같은 날짜 독립 Preview 확장 기록을 따른다.
@@ -233,3 +275,19 @@ Stage3 미션 관리 섹션 내에 텔레포터 카드가 인라인으로 삽입
 로컬 검증 원본 로그는 `Library/CutscenePreview-*-stop-replay.txt`,
 `Library/CutscenePreview-*-final-sequence.txt`, `Library/CutscenePreview-*-environment-final.txt`에 남긴다.
 해당 Library 파일은 Git 관리 대상이 아니다.
+
+## 검증 기록 (2026-12-19) — 전체 미션/이동 연출 생략 지원 확장
+
+Stage1~3 전체 미션과 스테이지/구역 이동에 "연출 없이 강제 클리어/이동" 실행 경로를 추가했다
+(위 "연출 생략(Skip Presentation) 아키텍처" 참고). 변경 파일 목록과 미션별 지원 여부는 위
+"미션별 지원 목록" 표와 "Stage3 내부 구역 이동" 절을 그대로 따른다.
+
+- **검증 방법**: Unity MCP `refresh_unity(compile: request)` → `read_console(types: ["error"])`을
+  편집 배치마다 반복 실행. 모든 배치에서 컴파일 오류 0건(Stage1 레버, Stage1→2/Stage2→3 전환,
+  Stage2 미션 전체, Stage3 태양광+구역 텔레포터, Stage3 강, Stage3 물/식물 코어, Stage3 전기
+  코어→온실→엔딩 체인 — 총 7회 체크포인트).
+- **수행하지 않은 검증**: 실제 2인 Photon Fusion 세션(Host/Client) 및 VR/Quest 실기기에서의
+  동작 확인은 하지 않았다. 네트워크 동기화는 기존에 검증된 Networked 상태 전파 경로를 그대로
+  재사용하는 설계이나, 실제 멀티플레이 회귀 테스트는 별도로 필요하다.
+- **범위 제한**: 각 미션의 "연출 생략" 로직은 기존에 있던 late-join/Demo/미리보기용 즉시-적용
+  메서드를 재사용했다. 새 카메라/Timeline/사운드 로직은 추가하지 않았다.

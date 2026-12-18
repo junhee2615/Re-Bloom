@@ -85,7 +85,7 @@ namespace ReBloom.EditorTools.Cutscenes
             return "";
         }
 
-        static void ExecuteStage1(Scene s)
+        static void ExecuteStage1(Scene s, bool skipPresentation = false)
         {
             var reason = Stage1BlockReason(s);
             if (reason.Length != 0) { status = reason; return; }
@@ -93,9 +93,9 @@ namespace ReBloom.EditorTools.Cutscenes
             nextCommand = EditorApplication.timeSinceStartup + 2.0;
             try
             {
-                train.BeginDeparture();
-                status = "기차 출발 요청 — 연출 완료 후 Stage2 전환";
-                Debug.Log("[StageTransition] Stage1→Stage2: 기차 출발 시작", train);
+                train.BeginDeparture(skipPresentation);
+                status = (skipPresentation ? "기차 출발(연출 생략) 요청 — 즉시 Stage2 전환" : "기차 출발 요청 — 연출 완료 후 Stage2 전환");
+                Debug.Log("[StageTransition] Stage1→Stage2: 기차 출발 시작" + (skipPresentation ? " (연출 생략)" : ""), train);
             }
             catch (Exception ex)
             {
@@ -120,7 +120,7 @@ namespace ReBloom.EditorTools.Cutscenes
             return "";
         }
 
-        static void ExecuteStage2(Scene s)
+        static void ExecuteStage2(Scene s, bool skipPresentation = false)
         {
             var reason = Stage2BlockReason(s);
             if (reason.Length != 0) { status = reason; return; }
@@ -128,9 +128,9 @@ namespace ReBloom.EditorTools.Cutscenes
             nextCommand = EditorApplication.timeSinceStartup + 2.0;
             try
             {
-                tel.EditorForceTransition();
-                status = "Stage3 전환 요청 — 연출 완료 후 씬 전환";
-                Debug.Log("[StageTransition] Stage2→Stage3: 강제 전환 시작", tel);
+                tel.EditorForceTransition(skipPresentation);
+                status = skipPresentation ? "Stage3 전환(연출 생략) 요청 — 즉시 씬 전환" : "Stage3 전환 요청 — 연출 완료 후 씬 전환";
+                Debug.Log("[StageTransition] Stage2→Stage3: 강제 전환 시작" + (skipPresentation ? " (연출 생략)" : ""), tel);
             }
             catch (Exception ex)
             {
@@ -162,13 +162,30 @@ namespace ReBloom.EditorTools.Cutscenes
             return "";
         }
 
-        static void ExecuteStage3Solar(Scene s)
+        static void ExecuteStage3Solar(Scene s, bool skipPresentation = false)
         {
             var reason = Stage3SolarBlockReason(s);
             if (reason.Length != 0) { status = reason; return; }
             var cutscene = FindFirst<Stage3TeleporterCutscene>(s);
             var tel = FindSolarZoneTeleporter(s);
             nextCommand = EditorApplication.timeSinceStartup + 2.0;
+
+            if (skipPresentation)
+            {
+                try
+                {
+                    tel.EditorForceTeleport();
+                    status = "수변 이동(연출 생략) 요청 완료";
+                    Debug.Log("[StageTransition] Stage3 Solar→Waterfront: 즉시 이동 (연출 생략)", tel);
+                }
+                catch (Exception ex)
+                {
+                    status = "수변 이동 실패: " + ex.GetBaseException().Message;
+                    Debug.LogException(ex, tel);
+                }
+                return;
+            }
+
             pendingSolarTeleporter = tel;
             Stage3TeleporterCutscene.CutsceneFinished -= OnStage3SolarCutsceneFinished;
             Stage3TeleporterCutscene.CutsceneFinished += OnStage3SolarCutsceneFinished;
@@ -223,13 +240,31 @@ namespace ReBloom.EditorTools.Cutscenes
             return "";
         }
 
-        static void ExecuteStage3Waterfront(Scene s)
+        static void ExecuteStage3Waterfront(Scene s, bool skipPresentation = false)
         {
             var reason = Stage3WaterfrontBlockReason(s);
             if (reason.Length != 0) { status = reason; return; }
             var cutscene = FindFirst<WaterfrontTeleporterCutscene>(s);
             var tel = FindWaterfrontZoneTeleporter(s);
             nextCommand = EditorApplication.timeSinceStartup + 2.0;
+
+            if (skipPresentation)
+            {
+                try
+                {
+                    // requiredWaterfrontCutscene 조건은 EditorForceTeleport 내부에서 직접 충족시킨다.
+                    tel.EditorForceTeleport();
+                    status = "온실 이동(연출 생략) 요청 완료";
+                    Debug.Log("[StageTransition] Stage3 Waterfront→Greenhouse: 즉시 이동 (연출 생략)", tel);
+                }
+                catch (Exception ex)
+                {
+                    status = "온실 이동 실패: " + ex.GetBaseException().Message;
+                    Debug.LogException(ex, tel);
+                }
+                return;
+            }
+
             pendingWaterfrontTeleporter = tel;
             WaterfrontTeleporterCutscene.CutsceneFinished -= OnStage3WaterfrontCutsceneFinished;
             WaterfrontTeleporterCutscene.CutsceneFinished += OnStage3WaterfrontCutsceneFinished;
@@ -278,7 +313,9 @@ namespace ReBloom.EditorTools.Cutscenes
                 using (new EditorGUILayout.HorizontalScope())
                 {
                     using (new EditorGUI.DisabledScope(reason.Length != 0 || pending))
-                        if (GUILayout.Button("텔레포터 연출 재생 + 수변 이동")) ExecuteStage3Solar(scene);
+                        if (GUILayout.Button("텔레포터 연출 재생 + 수변 이동")) ExecuteStage3Solar(scene, skipPresentation: false);
+                    using (new EditorGUI.DisabledScope(reason.Length != 0 || pending))
+                        if (GUILayout.Button("연출 없이 즉시 수변 이동")) ExecuteStage3Solar(scene, skipPresentation: true);
                     if (cutscene != null && GUILayout.Button("컷씬 선택", GUILayout.Width(70)))
                         Selection.activeObject = cutscene;
                     if (tel != null && GUILayout.Button("텔레포터 선택", GUILayout.Width(80)))
@@ -304,7 +341,9 @@ namespace ReBloom.EditorTools.Cutscenes
                 using (new EditorGUILayout.HorizontalScope())
                 {
                     using (new EditorGUI.DisabledScope(reason.Length != 0 || pending))
-                        if (GUILayout.Button("텔레포터 연출 재생 + 온실 이동")) ExecuteStage3Waterfront(scene);
+                        if (GUILayout.Button("텔레포터 연출 재생 + 온실 이동")) ExecuteStage3Waterfront(scene, skipPresentation: false);
+                    using (new EditorGUI.DisabledScope(reason.Length != 0 || pending))
+                        if (GUILayout.Button("연출 없이 즉시 온실 이동")) ExecuteStage3Waterfront(scene, skipPresentation: true);
                     if (cutscene != null && GUILayout.Button("컷씬 선택", GUILayout.Width(70)))
                         Selection.activeObject = cutscene;
                     if (tel != null && GUILayout.Button("텔레포터 선택", GUILayout.Width(80)))
@@ -341,7 +380,9 @@ namespace ReBloom.EditorTools.Cutscenes
             using (new EditorGUILayout.HorizontalScope())
             {
                 using (new EditorGUI.DisabledScope(reason.Length != 0))
-                    if (GUILayout.Button("기차 이동 컷씬 재생 + Stage2 이동")) ExecuteStage1(scene);
+                    if (GUILayout.Button("기차 이동 컷씬 재생 + Stage2 이동")) ExecuteStage1(scene, skipPresentation: false);
+                using (new EditorGUI.DisabledScope(reason.Length != 0))
+                    if (GUILayout.Button("연출 없이 즉시 Stage2 이동")) ExecuteStage1(scene, skipPresentation: true);
                 if (train != null && GUILayout.Button("매니저 선택", GUILayout.Width(80)))
                     Selection.activeObject = train;
             }
@@ -357,7 +398,9 @@ namespace ReBloom.EditorTools.Cutscenes
             using (new EditorGUILayout.HorizontalScope())
             {
                 using (new EditorGUI.DisabledScope(reason.Length != 0))
-                    if (GUILayout.Button("전환 연출 재생 + Stage3 이동")) ExecuteStage2(scene);
+                    if (GUILayout.Button("전환 연출 재생 + Stage3 이동")) ExecuteStage2(scene, skipPresentation: false);
+                using (new EditorGUI.DisabledScope(reason.Length != 0))
+                    if (GUILayout.Button("연출 없이 즉시 Stage3 이동")) ExecuteStage2(scene, skipPresentation: true);
                 if (tel != null && GUILayout.Button("매니저 선택", GUILayout.Width(80)))
                     Selection.activeObject = tel;
             }

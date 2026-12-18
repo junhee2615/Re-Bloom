@@ -214,8 +214,19 @@ private IEnumerator DelayedActivation()
             if (waiting) yield return null;
         }
         yield return new WaitForSeconds(guidanceStartDelay);
-        if (discoveryCutscene != null && discoveryCutscene.isActiveAndEnabled)
+
+        // DebugSkipRootDiscoveryPresentation(연출 없이 강제 클리어)이 켜져 있으면
+        // 안내 이동 컷씬 없이 바로 활성화 단계로 넘어간다. 모든 피어가 같은 값을 읽는다.
+        bool skipDiscovery =
+            TutorialMissionManager_2.Instance != null &&
+            TutorialMissionManager_2.Instance.DebugSkipRootDiscoveryPresentation;
+
+        if (!skipDiscovery && discoveryCutscene != null && discoveryCutscene.isActiveAndEnabled)
             yield return discoveryCutscene.Play();
+
+        if (skipDiscovery && TutorialMissionManager_2.Instance.HasStateAuthority)
+            TutorialMissionManager_2.Instance.DebugSkipRootDiscoveryPresentation = false;
+
         guidanceComplete = true;
         RootsFound?.Invoke();
         StartCoroutine(HideFoundEffectsAfterDelay());

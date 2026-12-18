@@ -163,6 +163,20 @@ private IEnumerator Start()
         if (hasPlayed || isPlaying)
             return;
 
+        // DebugSkipRiverPresentation(연출 없이 강제 클리어)이 켜져 있으면 카메라 이동 없이
+        // 물 차오르기(onShotStarted)만 실행하고, 텔레포터 안내 컷씬도 연출 없이 바로 해제한다.
+        if (TutorialMissionManager_3.Instance != null && TutorialMissionManager_3.Instance.DebugSkipRiverPresentation)
+        {
+            hasPlayed = true;
+            if (TutorialMissionManager_3.Instance.HasStateAuthority)
+                TutorialMissionManager_3.Instance.DebugSkipRiverPresentation = false;
+            FireShotStarted();
+            if (!ReBloom.Cutscenes.CutscenePreviewContext.IsActive) onCutsceneFinished?.Invoke();
+            if (teleporterCutscene != null)
+                teleporterCutscene.DebugForceActivate();
+            return;
+        }
+
         if (!xrReady)
         {
             pendingPlay = true;

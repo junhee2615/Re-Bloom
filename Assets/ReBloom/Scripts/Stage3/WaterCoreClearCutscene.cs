@@ -722,6 +722,16 @@ public class WaterCoreClearCutscene : MonoBehaviour
                 obj.SetActive(false);
         }
 
+        // DebugSkipWaterCorePresentation(연출 없이 강제 클리어)이 켜져 있으면 카메라 이동 없이
+        // ActivateWaterFlow()로 바로 물줄기 최종 상태를 적용한다.
+        if (TutorialMissionManager_3.Instance != null && TutorialMissionManager_3.Instance.DebugSkipWaterCorePresentation)
+        {
+            if (TutorialMissionManager_3.Instance.HasStateAuthority)
+                TutorialMissionManager_3.Instance.DebugSkipWaterCorePresentation = false;
+            ActivateWaterFlow();
+            return;
+        }
+
         // preview=false → PlayRoutine에서 previewWaterInitialStates를 저장하지 않으므로
         // 종료 후 RestorePreviewWaterStates()가 호출돼도 물줄기 상태를 되돌리지 않는다.
         TryPlay(false);

@@ -82,11 +82,17 @@ public class PlantClearSequence : MonoBehaviour
             return;
         played = true;
 
+        // DebugSkipPlantPresentation(연출 없이 강제 클리어)이 켜져 있으면 컷씬 없이
+        // 기존 "컷씬 없음" 경로(즉시 전부 적용)로 바로 완료한다. 모든 피어가 같은 값을 읽는다.
+        bool debugSkip =
+            TutorialMissionManager_2.Instance != null &&
+            TutorialMissionManager_2.Instance.DebugSkipPlantPresentation;
+
         // 컷씬이 연결되어 있고 재생 가능하면,
         // 각 효과의 발동 시점을 컷씬이 가져간다.
         // (컷씬이 없거나 XR 준비 전이면 기존처럼 즉시 전부 적용)
         bool handledByCutscene =
-            cutscene != null && cutscene.TryPlay(this);
+            !debugSkip && cutscene != null && cutscene.TryPlay(this);
 
         if (!handledByCutscene)
         {
@@ -99,6 +105,9 @@ public class PlantClearSequence : MonoBehaviour
 
         // 튜토리얼 진행 알림 (TutorialMissionManager_2가 구독)
         MissionCleared?.Invoke();
+
+        if (debugSkip && TutorialMissionManager_2.Instance.HasStateAuthority)
+            TutorialMissionManager_2.Instance.DebugSkipPlantPresentation = false;
     }
 
     // =================================================

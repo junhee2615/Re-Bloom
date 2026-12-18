@@ -136,12 +136,32 @@ namespace ReBloom.Solar
             }
         }
 
+        // Skip variant: sets broken directly without Repair()'s onRepaired event, so individual
+        // SolarPanelRepairCutscenes never start. Same path SolarFacilityClearCutscene.ForceRepairAllPanels
+        // already uses for late-join peers.
+        [Rpc(RpcSources.StateAuthority, RpcTargets.All)]
+        private void RPC_RepairRequiredPanelsWithoutPresentation()
+        {
+            if (requiredPanels == null) return;
+            foreach (var panel in requiredPanels)
+                if (panel != null) panel.broken = false;
+        }
+
 #if UNITY_EDITOR
         public void EditorCompleteWithPresentation()
         {
             if (!Application.isPlaying || Object == null || !Object.IsValid ||
                 !HasStateAuthority || IsClear) return;
             RPC_RepairRequiredPanelsForDebug();
+        }
+
+        public void EditorCompleteWithoutPresentation()
+        {
+            if (!Application.isPlaying || Object == null || !Object.IsValid ||
+                !HasStateAuthority || IsClear) return;
+            if (TutorialMissionManager_3.Instance != null)
+                TutorialMissionManager_3.Instance.DebugSkipSolarPresentation = true;
+            RPC_RepairRequiredPanelsWithoutPresentation();
         }
 #endif
 

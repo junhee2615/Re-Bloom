@@ -24,6 +24,8 @@ namespace ReBloom.EditorTools.Cutscenes
             public Func<bool> complete, current;
             public Func<string> validate;
             public Action execute;
+            // 연출(카메라 컷씬) 없이 즉시 완료하는 경로. null이면 noCameraCutscene일 때만 execute와 동일하게 실행.
+            public Action executeSkip;
             public bool noCameraCutscene;
             internal Action postCard;
         }
@@ -82,7 +84,9 @@ namespace ReBloom.EditorTools.Cutscenes
                     current = () => Ready(t) && t.CurrentTutorial == TutorialStep.ValveComplete,
                     validate = () => Require(l.leverA, l.leverB),
                     // Preserve the original cutscene report barrier, restore flag and door delay.
-                    execute = () => { l.leverA.CurrentAngle = -170f; l.leverB.CurrentAngle = -170f; } });
+                    execute = () => { l.leverA.CurrentAngle = -170f; l.leverB.CurrentAngle = -170f; },
+                    // DebugSkipCutscene bypasses the VR camera cutscene only; restore flag, door delay and sounds still run via FinishStage1Cutscene.
+                    executeSkip = () => { l.DebugSkipCutscene = true; l.leverA.CurrentAngle = -170f; l.leverB.CurrentAngle = -170f; } });
             }
             if (s.name == "Stage2")
             {
@@ -95,27 +99,38 @@ namespace ReBloom.EditorTools.Cutscenes
                 if (w != null) list.Add(new Mission { title = "수로 개방 · 연못 정화", manager = w, authority = t, tutorial = t,
                     complete = () => Read<bool>(w, "completed"),
                     current = () => Ready(t) && t.CurrentTutorial == TutorialStep_2.Initial,
-                    validate = () => WaterReason(w), execute = () => CompleteWater(w) });
+                    validate = () => WaterReason(w), execute = () => CompleteWater(w),
+                    // DebugSkipWaterPresentation makes WaterMissionManager.Update() apply ApplyClearedStateInstant() instead of playing Mission1ClearCutscene.
+                    executeSkip = () => { t.DebugSkipWaterPresentation = true; CompleteWater(w); } });
                 if (p != null) list.Add(new Mission { title = "수생식물 복원", manager = p, authority = player, tutorial = t,
                     complete = () => Read<bool>(p, "played"),
                     current = () => Ready(t) && t.CurrentTutorial == TutorialStep_2.WaterComplete,
                     validate = () => Plants(p) == null || Plants(p).Count == 0 || Plants(p).Any(x => x == null) ? "필수 식물 참조 누락" : "",
-                    execute = () => { foreach (var plant in Plants(p)) Call(plant, "ClearMission"); } });
+                    execute = () => { foreach (var plant in Plants(p)) Call(plant, "ClearMission"); },
+                    // DebugSkipPlantPresentation makes PlantClearSequence.PlaySequence() use the existing no-cutscene branch.
+                    executeSkip = () => { t.DebugSkipPlantPresentation = true; foreach (var plant in Plants(p)) Call(plant, "ClearMission"); } });
                 if (r != null && net != null)
                 {
                     list.Add(new Mission { title = "나무 뿌리 찾기", manager = r, authority = net, tutorial = t,
                         complete = () => Ready(net) && (net.FoundMask & 7) == 7,
                         current = () => Ready(t) && t.CurrentTutorial == TutorialStep_2.PlantComplete,
                         validate = () => Enumerable.Range(0, 3).Any(i => r.GetActivationRoot(i) == null || r.GetActivationRoot(i).GetComponent<LivingRoot>() == null) ? "필수 뿌리 참조 누락" : "",
-                        execute = r.DemoSkipFind });
+                        execute = r.DemoSkipFind,
+                        // DebugSkipRootDiscoveryPresentation makes RootMissionManager skip RootDiscoveryCutscene.Play().
+                        executeSkip = () => { t.DebugSkipRootDiscoveryPresentation = true; r.DemoSkipFind(); } });
                     for (int i = 0; i < 3; i++)
                     {
                         int index = i;
+                        bool last = index == 2;
                         list.Add(new Mission { title = "뿌리 활성화 " + (i + 1), manager = r.GetActivationRoot(i), authority = net, tutorial = t,
                             complete = () => Ready(net) && net.ActiveIndex > index,
                             current = () => Ready(t) && t.CurrentTutorial == TutorialStep_2.StumpComplete && Ready(net) && net.ActiveIndex == index && r.CanStartRootMission,
                             // Exactly one index per command; Render applies NetComplete on both peers.
-                            execute = () => net.ReportCleared(index) });
+                            execute = () => net.ReportCleared(index),
+                            // Activation itself has no camera cutscene; only the 3rd triggers Stage2TeleporterCutscene afterward.
+                            noCameraCutscene = !last,
+                            // DebugSkipRootActivationPresentation makes the induced Stage2TeleporterCutscene finish instantly.
+                            executeSkip = last ? () => { t.DebugSkipRootActivationPresentation = true; net.ReportCleared(index); } : null });
                     }
                 }
             }
@@ -132,6 +147,7 @@ namespace ReBloom.EditorTools.Cutscenes
                     current = () => Ready(t) && t.CurrentTutorial == TutorialStep_3.Initial,
                     validate = () => solar.requiredPanels == null || solar.requiredPanels.Length == 0 || solar.requiredPanels.Any(x => x == null) ? "필수 패널 참조 누락" : "",
                     execute = solar.EditorCompleteWithPresentation,
+                    executeSkip = solar.EditorCompleteWithoutPresentation,
                     postCard = () => StageTransitionControl.DrawStage3SolarTeleporterCard(s) });
                 if (river != null) list.Add(new Mission { title = "수변 복원", manager = river, authority = NetworkPlayer.LocalInstance, tutorial = t,
                     complete = () => Read<bool>(river, "missionComplete") || (Ready(t) && t.RiverbedDone),
@@ -139,20 +155,30 @@ namespace ReBloom.EditorTools.Cutscenes
                     validate = () => river.controller == null || river.risingWater == null ? "수변 컨트롤러 / 수면 참조 누락" : "",
                     // Uses the existing broadcast; deliberately avoids DebugClearAndActivateTeleporter.
                     execute = () => Call(river, "DebugClearMission"),
+                    // DebugSkipRiverPresentation makes Stage3RiverCutscene.Play() skip the camera path and
+                    // call WaterfrontTeleporterCutscene.DebugForceActivate() instead of PlayInSequenceRoutine().
+                    executeSkip = () => { t.DebugSkipRiverPresentation = true; Call(river, "DebugClearMission"); },
                     postCard = () => StageTransitionControl.DrawStage3WaterfrontTeleporterCard(s) });
                 if (water != null) list.Add(new Mission { title = "최종 장치 · 물 코어", manager = water, authority = water, tutorial = t,
                     complete = () => Ready(water) && water.IsCleared,
                     current = () => Ready(t) && t.CurrentTutorial == TutorialStep_3.RiverbedComplete,
-                    execute = () => Call(water, "ApplyAngle", Read<float>(water, "clearAngle") * (water.rotateDirection < 0 ? -1 : 1) + Read<float>(water, "StartAngle") - water.CurrentAngle) });
+                    execute = () => Call(water, "ApplyAngle", Read<float>(water, "clearAngle") * (water.rotateDirection < 0 ? -1 : 1) + Read<float>(water, "StartAngle") - water.CurrentAngle),
+                    // DebugSkipWaterCorePresentation makes WaterCoreClearCutscene.OnMissionCleared() call ActivateWaterFlow() directly.
+                    executeSkip = () => { t.DebugSkipWaterCorePresentation = true; Call(water, "ApplyAngle", Read<float>(water, "clearAngle") * (water.rotateDirection < 0 ? -1 : 1) + Read<float>(water, "StartAngle") - water.CurrentAngle); } });
                 if (seed != null) list.Add(new Mission { title = "최종 장치 · 식물 코어", manager = seed, authority = seed, tutorial = t,
                     complete = () => Ready(seed) && seed.IsPressed,
                     current = () => Ready(t) && t.CurrentTutorial == TutorialStep_3.RiverbedComplete && Ready(water) && water.IsCleared,
-                    execute = () => Call(seed, "Press") });
+                    execute = () => Call(seed, "Press"),
+                    // DebugSkipPlantCorePresentation makes PlantCoreClearCutscene.OnMissionCleared() trigger the seed sequence directly (no camera).
+                    executeSkip = () => { t.DebugSkipPlantCorePresentation = true; Call(seed, "Press"); } });
                 if (electric != null) list.Add(new Mission { title = "최종 장치 · 전기 코어 → 온실 · 엔딩", manager = electric, authority = electric, tutorial = t,
                     complete = () => Ready(electric) && electric.IsClear,
                     current = () => Ready(t) && t.CurrentTutorial == TutorialStep_3.PlantMachineComplete && Ready(water) && water.IsCleared && Ready(seed) && seed.IsPressed,
                     // Existing Update emits Succeeded/Cleared, driving water, blooms, tree and ending.
-                    execute = () => { electric.SuccessCount = electric.requiredSuccesses; electric.IsRunning = false; electric.IsClear = true; } });
+                    execute = () => { electric.SuccessCount = electric.requiredSuccesses; electric.IsRunning = false; electric.IsClear = true; },
+                    // DebugSkipEndingPresentation makes GreenhouseClearCutscene apply final effects instantly
+                    // and Stage3EndingCutscene jump its timeline straight to the end (required state kept, camera/Timeline playback skipped).
+                    executeSkip = () => { t.DebugSkipEndingPresentation = true; electric.SuccessCount = electric.requiredSuccesses; electric.IsRunning = false; electric.IsClear = true; } });
             }
             return list;
         }
@@ -234,15 +260,16 @@ namespace ReBloom.EditorTools.Cutscenes
             if (EditorApplication.timeSinceStartup < nextCommand) return "이전 명령 반영 대기";
             return m.validate?.Invoke() ?? "";
         }
-        internal static bool Execute(Mission m, Scene scene)
+        internal static bool CanSkip(Mission m) => m.noCameraCutscene || m.executeSkip != null;
+        internal static bool Execute(Mission m, Scene scene, bool skip = false)
         {
             var reason = BlockReason(m, scene);
             if (reason.Length != 0) { status = reason; return false; }
             nextCommand = EditorApplication.timeSinceStartup + 2;
             try
             {
-                m.execute();
-                status = m.title + ": 완료 요청. 기존 이벤트 / 컷씬 / 네트워크 완료 처리를 기다리는 중";
+                (skip && m.executeSkip != null ? m.executeSkip : m.execute)();
+                status = m.title + (skip ? ": 연출 생략 완료 요청. " : ": 완료 요청. ") + "기존 이벤트 / 네트워크 완료 처리를 기다리는 중";
                 Debug.Log("[MissionDebug] " + status, m.manager);
                 return true;
             }
@@ -265,8 +292,14 @@ namespace ReBloom.EditorTools.Cutscenes
             try { missions = Collect(scene); }
             catch (Exception ex) { EditorGUILayout.HelpBox("미션 구성 중복 / 오류: " + ex.Message, MessageType.Error); return; }
             var current = missions.Where(m => m.current() && !m.complete()).ToArray();
-            using (new EditorGUI.DisabledScope(current.Length != 1 || BlockReason(current[0], scene).Length != 0))
-                if (GUILayout.Button("현재 진행 미션 자동 식별 · 강제 클리어 + 연출 재생")) Execute(current[0], scene);
+            bool currentBlocked = current.Length != 1 || BlockReason(current[0], scene).Length != 0;
+            using (new EditorGUILayout.HorizontalScope())
+            {
+                using (new EditorGUI.DisabledScope(currentBlocked))
+                    if (GUILayout.Button("현재 진행 미션 자동 식별 · 강제 클리어 + 연출 재생")) Execute(current[0], scene, skip: false);
+                using (new EditorGUI.DisabledScope(currentBlocked || !CanSkip(current[0])))
+                    if (GUILayout.Button("현재 진행 미션 자동 식별 · 강제 클리어 + 연출 생략")) Execute(current[0], scene, skip: true);
+            }
             EditorGUILayout.LabelField("현재 미션", current.Length == 1 ? current[0].title : current.Length == 0 ? "안내 / 연출 / 스폰 대기 또는 전체 완료" : "복수 후보: 개별 미션 확인 필요");
             EditorGUILayout.LabelField("실행 결과", status, EditorStyles.wordWrappedLabel);
             foreach (var m in missions)
@@ -300,15 +333,16 @@ namespace ReBloom.EditorTools.Cutscenes
                         }
                     }
                     string reason = BlockReason(m, scene);
+                    bool canSkip = CanSkip(m);
                     using (new EditorGUILayout.HorizontalScope())
                     {
                         using (new EditorGUI.DisabledScope(reason.Length != 0))
-                            if (GUILayout.Button("강제 클리어 + 연출 재생")) Execute(m, scene);
-                        using (new EditorGUI.DisabledScope(reason.Length != 0 || !m.noCameraCutscene))
-                            if (GUILayout.Button("강제 클리어 + 연출 생략")) Execute(m, scene);
+                            if (GUILayout.Button("강제 클리어 + 연출 재생")) Execute(m, scene, skip: false);
+                        using (new EditorGUI.DisabledScope(reason.Length != 0 || !canSkip))
+                            if (GUILayout.Button("강제 클리어 + 연출 생략")) Execute(m, scene, skip: true);
                     }
                     if (reason.Length != 0) EditorGUILayout.HelpBox(reason, MessageType.None);
-                    EditorGUILayout.LabelField(m.noCameraCutscene ? "별도 카메라 컷씬 없음: 두 버튼 모두 기존 완료 이벤트·효과음을 실행합니다." : "연출 생략 미지원: 양 피어의 최종 환경·후속 진행을 보장하는 기존 생략 경로 없음.", EditorStyles.wordWrappedMiniLabel);
+                    EditorGUILayout.LabelField(m.noCameraCutscene ? "별도 카메라 컷씬 없음: 두 버튼 모두 기존 완료 이벤트·효과음을 실행합니다." : canSkip ? "연출 생략: 카메라 컷씬 없이 즉시 완료, 최종 상태·네트워크 동기화는 기존 완료 경로와 동일합니다." : "연출 생략 미지원: 양 피어의 최종 환경·후속 진행을 보장하는 기존 생략 경로 없음.", EditorStyles.wordWrappedMiniLabel);
                 }
                 m.postCard?.Invoke();
             }

@@ -153,6 +153,16 @@ public class Stage2TeleporterCutscene : MonoBehaviour
         if (!CanPlay)
             return false;
 
+        // DebugSkipRootActivationPresentation(연출 없이 강제 클리어)이 켜져 있으면
+        // 카메라 이동 없이 바로 완료 보고만 해서, Stage2ToStage3T.IsUnlocked를 동일하게 연다.
+        if (TutorialMissionManager_2.Instance != null && TutorialMissionManager_2.Instance.DebugSkipRootActivationPresentation)
+        {
+            if (TutorialMissionManager_2.Instance.HasStateAuthority)
+                TutorialMissionManager_2.Instance.DebugSkipRootActivationPresentation = false;
+            if (!ReBloom.Cutscenes.CutscenePreviewContext.IsActive) CutsceneFinished?.Invoke();
+            return true;
+        }
+
         StartCoroutine(PlayRoutine());
         return true;
     }

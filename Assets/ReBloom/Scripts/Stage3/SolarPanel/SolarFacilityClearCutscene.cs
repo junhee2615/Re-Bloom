@@ -269,6 +269,18 @@ namespace ReBloom.Solar
             }
 
             hasPlayed = true;
+
+            // DebugSkipSolarPresentation(연출 없이 강제 클리어)이 켜져 있으면 카메라 컷씬 없이
+            // 기존 late-join 경로(ApplyPersistentState)로 바로 최종 상태를 적용한다.
+            if (TutorialMissionManager_3.Instance != null && TutorialMissionManager_3.Instance.DebugSkipSolarPresentation)
+            {
+                Log("OnMissionCleared: DebugSkipSolarPresentation=true → ApplyPersistentState만 적용");
+                if (TutorialMissionManager_3.Instance.HasStateAuthority)
+                    TutorialMissionManager_3.Instance.DebugSkipSolarPresentation = false;
+                ApplyPersistentState();
+                return;
+            }
+
             if (!xrReady)
             {
                 missionClearPending = true;

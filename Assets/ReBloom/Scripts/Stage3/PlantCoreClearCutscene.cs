@@ -200,6 +200,17 @@ public class PlantCoreClearCutscene : MonoBehaviour
     private void OnMissionCleared()
     {
         if (isPlaying) return; // 중복 재생 방지
+
+        // DebugSkipPlantCorePresentation(연출 없이 강제 클리어)이 켜져 있으면 카메라 전진 없이
+        // 씨앗 시퀀스(StartSequence)만 바로 실행한다. startShot 미연결 시 쓰는 기존 경로와 동일하다.
+        if (TutorialMissionManager_3.Instance != null && TutorialMissionManager_3.Instance.DebugSkipPlantCorePresentation)
+        {
+            if (TutorialMissionManager_3.Instance.HasStateAuthority)
+                TutorialMissionManager_3.Instance.DebugSkipPlantCorePresentation = false;
+            _startSeqMethod?.Invoke(seedButton, null);
+            return;
+        }
+
         if (!TryPlay(false) && xrReady)
         {
             // XR 준비됐지만 컷씬 시작 불가(예: startShot 미연결) — 씨앗 직접 실행으로 미션 차단 방지
